@@ -1,0 +1,9 @@
+{
+ "package": "com.watchfaces.deadpool", "label": "Deadpool", "versionCode": 1, "versionName": "1.0",
+ "clips": {"idle": "idle", "wake": "wake", "minute": "minute", "taps": ["tap1", "tap2", "tap3"]},
+ "seconds": {"radius": 213, "first": 0, "step": 6, "width": 3.4, "height": 11, "major": 5, "on": "#ff2a24", "off": "#3a2222"},
+ "bars": [],
+ "icons": [["bolt", -146, -86, "#ff5a50", 0.95], ["heart", 146, -86, "#ff5a50", 0.95], ["step", 158, -8, "#ff5a50", 0.95]],
+ "labels": [["battery", -146, -35, 15, "#ffffff"], ["bpm", 146, -35, 15, "#ffffff"], ["steps", 158, 43, 15, "#ffffff"]],
+ "values": [["battery", -146, -52, 25, "#ffffff"], ["heart", 146, -52, 25, "#ffffff"], ["steps", 158, 26, 25, "#ffffff"], ["weekday", -154, 2, 17, "#ff5a50"], ["daymonth", -154, 24, 25, "#ffffff"]]
+}

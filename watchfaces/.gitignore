@@ -1,0 +1,8 @@
+# kept off GitHub: character photos and pictures cut from them, the signing key, builds
+faces/*/art/
+faces/*/source/
+signing/
+out/
+recordings/
+tools/bin/
+__pycache__/

@@ -1,0 +1,11 @@
+{
+ "package": "com.watchfaces.duel", "label": "Deadpool vs Iron Man", "versionCode": 1, "versionName": "1.0",
+ "clips": {"idle": "idle", "wake": "wake", "minute": "minute", "burst": "burst", "taps": ["tap1", "tap2", "tap3", "tap4"]},
+ "seconds": {"radius": 212, "first": 247, "step": -2.27119, "width": 2.4, "height": 8, "on": "#ffffff", "off": "#23262f"},
+ "bars": [
+  {"source": "BATTERY_PERCENT", "from": 349, "to": 277, "color": "#ff2f28", "track": "#34100f"},
+  {"source": "STEP_PERCENT", "from": 11, "to": 83, "color": "#39a8ff", "track": "#0c1d36"}],
+ "icons": [["bolt", -191, 14, "#ff5a50", 0.85], ["step", 191, 14, "#6fc2ff", 0.85], ["heart", -25, 184, "#ff5a50", 0.9]],
+ "labels": [],
+ "values": [["battery", -191, 42, 20, "#ffffff"], ["steps", 190, 42, 19, "#ffffff"], ["fulldate", 0, -184, 19, "#ffffff"], ["heart", 6, 190, 21, "#ffffff"]]
+}
