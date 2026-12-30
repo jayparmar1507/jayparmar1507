@@ -1,0 +1,903 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+<Metadata key="CLOCK_TYPE" value="ANALOG"/>
+<Metadata key="PREVIEW_TIME" value="10:09:36"/>
+<Scene backgroundColor="#FF000000">
+<Group name="active" x="0" y="0" width="450" height="450">
+<Variant mode="AMBIENT" target="alpha" value="0"/>
+<Group name="galaxy_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(0.12222) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.09167) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="galaxy_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECONDS_IN_DAY] / 240 + 1.6 * sin(rad([SECOND_MILLISECOND] * 6))"/>
+<PartImage name="galaxy" x="5" y="5" width="440" height="440">
+<Image resource="galaxy"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="stars_0_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(0.18889) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.14167) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="stars_0_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECONDS_IN_DAY] / 240 + 2 * sin(rad([SECOND_MILLISECOND] * 6))"/>
+<PartImage name="stars_0" x="5" y="5" width="440" height="440">
+<Transform target="alpha" value="172 + 83 * sin(rad([SECOND_MILLISECOND] * 78 + 0))"/>
+<Image resource="stars_0"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="stars_1_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(0.22444) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.16833) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="stars_1_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECONDS_IN_DAY] / 240 + 2.45 * sin(rad([SECOND_MILLISECOND] * 6))"/>
+<PartImage name="stars_1" x="5" y="5" width="440" height="440">
+<Transform target="alpha" value="172 + 83 * sin(rad([SECOND_MILLISECOND] * 102 + 120))"/>
+<Image resource="stars_1"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="stars_2_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(0.26) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.195) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="stars_2_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECONDS_IN_DAY] / 240 + 2.9 * sin(rad([SECOND_MILLISECOND] * 6))"/>
+<PartImage name="stars_2" x="5" y="5" width="440" height="440">
+<Transform target="alpha" value="172 + 83 * sin(rad([SECOND_MILLISECOND] * 132 + 240))"/>
+<Image resource="stars_2"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="meteor_0" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[MINUTE] * 137 + 20"/>
+<PartImage name="meteor" x="30" y="118" width="170" height="14" alpha="0">
+<Transform target="x" value="30 + 185 * clamp(([SECOND_MILLISECOND] - 9) / 0.95, 0, 1)"/>
+<Transform target="alpha" value="255 * clamp(5 * clamp(([SECOND_MILLISECOND] - 9) / 0.95, 0, 1), 0, 1) * clamp(4 * (1 - clamp(([SECOND_MILLISECOND] - 9) / 0.95, 0, 1)), 0, 1)"/>
+<Image resource="meteor"/>
+</PartImage>
+</Group>
+<Group name="meteor_1" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[MINUTE] * 137 + 205"/>
+<PartImage name="meteor" x="10" y="160" width="170" height="14" alpha="0">
+<Transform target="x" value="10 + 190 * clamp(([SECOND_MILLISECOND] - 38) / 0.8, 0, 1)"/>
+<Transform target="alpha" value="255 * clamp(5 * clamp(([SECOND_MILLISECOND] - 38) / 0.8, 0, 1), 0, 1) * clamp(4 * (1 - clamp(([SECOND_MILLISECOND] - 38) / 0.8, 0, 1)), 0, 1)"/>
+<Image resource="meteor"/>
+</PartImage>
+</Group>
+<PartImage name="frame" x="0" y="0" width="450" height="450">
+<Image resource="frame"/>
+</PartImage>
+<Group name="ring_light" x="0" y="0" width="450" height="450">
+<PartImage name="frame_lit" x="0" y="0" width="450" height="450">
+<Image resource="frame_lit"/>
+</PartImage>
+<PartImage name="wedge" x="0" y="0" width="450" height="450" renderMode="MASK" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECOND_MILLISECOND] * 12 + 3 * clamp([ACCELEROMETER_ANGLE_X], -45, 45)"/>
+<Image resource="wedge"/>
+</PartImage>
+</Group>
+<Group name="planets" x="0" y="0" width="450" height="450">
+<Gyro x="(0.05333) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.04) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="mercury_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 74.7"/>
+<PartImage name="mercury_spark_light" x="184" y="184" width="82" height="82" alpha="120">
+<Image resource="trail_mercury"/>
+</PartImage>
+</Group>
+<Group name="venus_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 29.3"/>
+<PartImage name="venus_spark_light" x="164" y="164" width="122" height="122" alpha="120">
+<Image resource="trail_venus"/>
+</PartImage>
+</Group>
+<Group name="earth_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 18"/>
+<PartImage name="earth_spark_light" x="140" y="140" width="170" height="170" alpha="120">
+<Image resource="trail_earth"/>
+</PartImage>
+</Group>
+<Group name="mars_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 9.6"/>
+<PartImage name="mars_spark_light" x="116" y="116" width="218" height="218" alpha="120">
+<Image resource="trail_mars"/>
+</PartImage>
+</Group>
+<Group name="jupiter_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 1.5"/>
+<PartImage name="jupiter_spark_light" x="85" y="85" width="280" height="280" alpha="120">
+<Image resource="trail_jupiter"/>
+</PartImage>
+</Group>
+<Group name="saturn_spark" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 0.6"/>
+<PartImage name="saturn_spark_light" x="61" y="61" width="328" height="328" alpha="120">
+<Image resource="trail_saturn"/>
+</PartImage>
+</Group>
+<Group name="belt_far" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 0.2"/>
+<PartImage name="belt_0" x="100" y="100" width="250" height="250">
+<Image resource="belt_0"/>
+</PartImage>
+</Group>
+<Group name="belt_near" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - ([MINUTE] * 60 + [SECOND_MILLISECOND]) * 0.3"/>
+<PartImage name="belt_1" x="100" y="100" width="250" height="250">
+<Image resource="belt_1"/>
+</PartImage>
+</Group>
+<Group name="mercury_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (252.25032 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 23.43959 * sin(rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 3.02852 * sin(2 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.53974 * sin(3 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_mercury" x="184" y="184" width="82" height="82">
+<Image resource="trail_mercury"/>
+</PartImage>
+<Group name="mercury_globe" x="217" y="183" width="16" height="16">
+<Group name="mercury_upright" x="0" y="0" width="16" height="16" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(252.25032 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 23.43959 * sin(rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 3.02852 * sin(2 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.53974 * sin(3 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="mercury" x="0" y="0" width="16" height="16">
+<Image resource="mercury_00"/>
+</PartImage>
+</Group>
+<PartImage name="mercury_night" x="0" y="0" width="16" height="16">
+<Image resource="mercury_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="venus_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (181.9791 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 0.77655 * sin(rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00329 * sin(2 * rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_venus" x="164" y="164" width="122" height="122">
+<Image resource="trail_venus"/>
+</PartImage>
+<Group name="venus_globe" x="214" y="160" width="22" height="22">
+<Group name="venus_upright" x="0" y="0" width="22" height="22" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(181.9791 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 0.77655 * sin(rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00329 * sin(2 * rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartAnimatedImage name="venus" x="0" y="0" width="22" height="22">
+<AnimationController play="ON_VISIBLE" repeat="TRUE"/>
+<SequenceImages loopCount="1" frameRate="8" thumbnail="venus_00">
+<Image resource="venus_00"/>
+<Image resource="venus_01"/>
+<Image resource="venus_02"/>
+<Image resource="venus_03"/>
+<Image resource="venus_04"/>
+<Image resource="venus_05"/>
+<Image resource="venus_06"/>
+<Image resource="venus_07"/>
+<Image resource="venus_08"/>
+<Image resource="venus_09"/>
+<Image resource="venus_10"/>
+<Image resource="venus_11"/>
+<Image resource="venus_12"/>
+<Image resource="venus_13"/>
+<Image resource="venus_14"/>
+<Image resource="venus_15"/>
+<Image resource="venus_16"/>
+<Image resource="venus_17"/>
+<Image resource="venus_18"/>
+<Image resource="venus_19"/>
+<Image resource="venus_20"/>
+<Image resource="venus_21"/>
+<Image resource="venus_22"/>
+<Image resource="venus_23"/>
+<Image resource="venus_24"/>
+<Image resource="venus_25"/>
+<Image resource="venus_26"/>
+<Image resource="venus_27"/>
+<Image resource="venus_28"/>
+<Image resource="venus_29"/>
+<Image resource="venus_30"/>
+<Image resource="venus_31"/>
+<Image resource="venus_32"/>
+<Image resource="venus_33"/>
+<Image resource="venus_34"/>
+<Image resource="venus_35"/>
+<Image resource="venus_36"/>
+<Image resource="venus_37"/>
+<Image resource="venus_38"/>
+<Image resource="venus_39"/>
+<Image resource="venus_40"/>
+<Image resource="venus_41"/>
+<Image resource="venus_42"/>
+<Image resource="venus_43"/>
+<Image resource="venus_44"/>
+<Image resource="venus_45"/>
+<Image resource="venus_46"/>
+<Image resource="venus_47"/>
+</SequenceImages>
+</PartAnimatedImage>
+</Group>
+<PartImage name="venus_night" x="0" y="0" width="22" height="22">
+<Image resource="venus_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="earth_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (100.46457 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 1.9149 * sin(rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.02 * sin(2 * rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_earth" x="140" y="140" width="170" height="170">
+<Image resource="trail_earth"/>
+</PartImage>
+<Group name="earth_globe" x="211" y="133" width="28" height="28">
+<Group name="earth_upright" x="0" y="0" width="28" height="28" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(100.46457 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 1.9149 * sin(rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.02 * sin(2 * rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartAnimatedImage name="earth" x="0" y="0" width="28" height="28">
+<AnimationController play="ON_VISIBLE" repeat="TRUE"/>
+<SequenceImages loopCount="1" frameRate="15" thumbnail="earth_00">
+<Image resource="earth_00"/>
+<Image resource="earth_01"/>
+<Image resource="earth_02"/>
+<Image resource="earth_03"/>
+<Image resource="earth_04"/>
+<Image resource="earth_05"/>
+<Image resource="earth_06"/>
+<Image resource="earth_07"/>
+<Image resource="earth_08"/>
+<Image resource="earth_09"/>
+<Image resource="earth_10"/>
+<Image resource="earth_11"/>
+<Image resource="earth_12"/>
+<Image resource="earth_13"/>
+<Image resource="earth_14"/>
+<Image resource="earth_15"/>
+<Image resource="earth_16"/>
+<Image resource="earth_17"/>
+<Image resource="earth_18"/>
+<Image resource="earth_19"/>
+<Image resource="earth_20"/>
+<Image resource="earth_21"/>
+<Image resource="earth_22"/>
+<Image resource="earth_23"/>
+<Image resource="earth_24"/>
+<Image resource="earth_25"/>
+<Image resource="earth_26"/>
+<Image resource="earth_27"/>
+<Image resource="earth_28"/>
+<Image resource="earth_29"/>
+<Image resource="earth_30"/>
+<Image resource="earth_31"/>
+<Image resource="earth_32"/>
+<Image resource="earth_33"/>
+<Image resource="earth_34"/>
+<Image resource="earth_35"/>
+<Image resource="earth_36"/>
+<Image resource="earth_37"/>
+<Image resource="earth_38"/>
+<Image resource="earth_39"/>
+<Image resource="earth_40"/>
+<Image resource="earth_41"/>
+<Image resource="earth_42"/>
+<Image resource="earth_43"/>
+<Image resource="earth_44"/>
+<Image resource="earth_45"/>
+<Image resource="earth_46"/>
+<Image resource="earth_47"/>
+<Image resource="earth_48"/>
+<Image resource="earth_49"/>
+<Image resource="earth_50"/>
+<Image resource="earth_51"/>
+<Image resource="earth_52"/>
+<Image resource="earth_53"/>
+<Image resource="earth_54"/>
+<Image resource="earth_55"/>
+<Image resource="earth_56"/>
+<Image resource="earth_57"/>
+<Image resource="earth_58"/>
+<Image resource="earth_59"/>
+<Image resource="earth_60"/>
+<Image resource="earth_61"/>
+<Image resource="earth_62"/>
+<Image resource="earth_63"/>
+<Image resource="earth_64"/>
+<Image resource="earth_65"/>
+<Image resource="earth_66"/>
+<Image resource="earth_67"/>
+<Image resource="earth_68"/>
+<Image resource="earth_69"/>
+<Image resource="earth_70"/>
+<Image resource="earth_71"/>
+<Image resource="earth_72"/>
+<Image resource="earth_73"/>
+<Image resource="earth_74"/>
+<Image resource="earth_75"/>
+<Image resource="earth_76"/>
+<Image resource="earth_77"/>
+<Image resource="earth_78"/>
+<Image resource="earth_79"/>
+<Image resource="earth_80"/>
+<Image resource="earth_81"/>
+<Image resource="earth_82"/>
+<Image resource="earth_83"/>
+<Image resource="earth_84"/>
+<Image resource="earth_85"/>
+<Image resource="earth_86"/>
+<Image resource="earth_87"/>
+<Image resource="earth_88"/>
+<Image resource="earth_89"/>
+<Image resource="earth_90"/>
+<Image resource="earth_91"/>
+<Image resource="earth_92"/>
+<Image resource="earth_93"/>
+<Image resource="earth_94"/>
+<Image resource="earth_95"/>
+</SequenceImages>
+</PartAnimatedImage>
+</Group>
+<PartImage name="earth_night" x="0" y="0" width="28" height="28">
+<Image resource="earth_night"/>
+</PartImage>
+</Group>
+<Group name="moon_orbit" x="202" y="124" width="46" height="46" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="180 - [MOON_PHASE_POSITION] * 12.19"/>
+<Group name="moon_upright" x="17" y="0" width="12" height="12" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[MOON_PHASE_POSITION] * 12.19 - 180"/>
+<PartImage name="moon" x="0" y="0" width="12" height="12">
+<Image resource="moon"/>
+</PartImage>
+</Group>
+</Group>
+</Group>
+<Group name="mars_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (355.44657 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 10.69051 * sin(rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.6247 * sin(2 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.05056 * sin(3 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_mars" x="116" y="116" width="218" height="218">
+<Image resource="trail_mars"/>
+</PartImage>
+<Group name="mars_globe" x="215" y="113" width="20" height="20">
+<Group name="mars_upright" x="0" y="0" width="20" height="20" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(355.44657 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 10.69051 * sin(rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.6247 * sin(2 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.05056 * sin(3 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartAnimatedImage name="mars" x="0" y="0" width="20" height="20">
+<AnimationController play="ON_VISIBLE" repeat="TRUE"/>
+<SequenceImages loopCount="1" frameRate="10" thumbnail="mars_00">
+<Image resource="mars_00"/>
+<Image resource="mars_01"/>
+<Image resource="mars_02"/>
+<Image resource="mars_03"/>
+<Image resource="mars_04"/>
+<Image resource="mars_05"/>
+<Image resource="mars_06"/>
+<Image resource="mars_07"/>
+<Image resource="mars_08"/>
+<Image resource="mars_09"/>
+<Image resource="mars_10"/>
+<Image resource="mars_11"/>
+<Image resource="mars_12"/>
+<Image resource="mars_13"/>
+<Image resource="mars_14"/>
+<Image resource="mars_15"/>
+<Image resource="mars_16"/>
+<Image resource="mars_17"/>
+<Image resource="mars_18"/>
+<Image resource="mars_19"/>
+<Image resource="mars_20"/>
+<Image resource="mars_21"/>
+<Image resource="mars_22"/>
+<Image resource="mars_23"/>
+<Image resource="mars_24"/>
+<Image resource="mars_25"/>
+<Image resource="mars_26"/>
+<Image resource="mars_27"/>
+<Image resource="mars_28"/>
+<Image resource="mars_29"/>
+<Image resource="mars_30"/>
+<Image resource="mars_31"/>
+<Image resource="mars_32"/>
+<Image resource="mars_33"/>
+<Image resource="mars_34"/>
+<Image resource="mars_35"/>
+<Image resource="mars_36"/>
+<Image resource="mars_37"/>
+<Image resource="mars_38"/>
+<Image resource="mars_39"/>
+<Image resource="mars_40"/>
+<Image resource="mars_41"/>
+<Image resource="mars_42"/>
+<Image resource="mars_43"/>
+<Image resource="mars_44"/>
+<Image resource="mars_45"/>
+<Image resource="mars_46"/>
+<Image resource="mars_47"/>
+<Image resource="mars_48"/>
+<Image resource="mars_49"/>
+<Image resource="mars_50"/>
+<Image resource="mars_51"/>
+<Image resource="mars_52"/>
+<Image resource="mars_53"/>
+<Image resource="mars_54"/>
+<Image resource="mars_55"/>
+<Image resource="mars_56"/>
+<Image resource="mars_57"/>
+<Image resource="mars_58"/>
+<Image resource="mars_59"/>
+</SequenceImages>
+</PartAnimatedImage>
+</Group>
+<PartImage name="mars_night" x="0" y="0" width="20" height="20">
+<Image resource="mars_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="jupiter_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (34.39644 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 5.54303 * sin(rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.16768 * sin(2 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00703 * sin(3 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_jupiter" x="85" y="85" width="280" height="280">
+<Image resource="trail_jupiter"/>
+</PartImage>
+<Group name="jupiter_globe" x="205" y="72" width="40" height="40">
+<Group name="jupiter_upright" x="0" y="0" width="40" height="40" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(34.39644 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 5.54303 * sin(rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.16768 * sin(2 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00703 * sin(3 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartAnimatedImage name="jupiter" x="0" y="0" width="40" height="40">
+<AnimationController play="ON_VISIBLE" repeat="TRUE"/>
+<SequenceImages loopCount="1" frameRate="15" thumbnail="jupiter_00">
+<Image resource="jupiter_00"/>
+<Image resource="jupiter_01"/>
+<Image resource="jupiter_02"/>
+<Image resource="jupiter_03"/>
+<Image resource="jupiter_04"/>
+<Image resource="jupiter_05"/>
+<Image resource="jupiter_06"/>
+<Image resource="jupiter_07"/>
+<Image resource="jupiter_08"/>
+<Image resource="jupiter_09"/>
+<Image resource="jupiter_10"/>
+<Image resource="jupiter_11"/>
+<Image resource="jupiter_12"/>
+<Image resource="jupiter_13"/>
+<Image resource="jupiter_14"/>
+<Image resource="jupiter_15"/>
+<Image resource="jupiter_16"/>
+<Image resource="jupiter_17"/>
+<Image resource="jupiter_18"/>
+<Image resource="jupiter_19"/>
+<Image resource="jupiter_20"/>
+<Image resource="jupiter_21"/>
+<Image resource="jupiter_22"/>
+<Image resource="jupiter_23"/>
+<Image resource="jupiter_24"/>
+<Image resource="jupiter_25"/>
+<Image resource="jupiter_26"/>
+<Image resource="jupiter_27"/>
+<Image resource="jupiter_28"/>
+<Image resource="jupiter_29"/>
+<Image resource="jupiter_30"/>
+<Image resource="jupiter_31"/>
+<Image resource="jupiter_32"/>
+<Image resource="jupiter_33"/>
+<Image resource="jupiter_34"/>
+<Image resource="jupiter_35"/>
+<Image resource="jupiter_36"/>
+<Image resource="jupiter_37"/>
+<Image resource="jupiter_38"/>
+<Image resource="jupiter_39"/>
+<Image resource="jupiter_40"/>
+<Image resource="jupiter_41"/>
+<Image resource="jupiter_42"/>
+<Image resource="jupiter_43"/>
+<Image resource="jupiter_44"/>
+<Image resource="jupiter_45"/>
+<Image resource="jupiter_46"/>
+<Image resource="jupiter_47"/>
+<Image resource="jupiter_48"/>
+<Image resource="jupiter_49"/>
+<Image resource="jupiter_50"/>
+<Image resource="jupiter_51"/>
+<Image resource="jupiter_52"/>
+<Image resource="jupiter_53"/>
+<Image resource="jupiter_54"/>
+<Image resource="jupiter_55"/>
+<Image resource="jupiter_56"/>
+<Image resource="jupiter_57"/>
+<Image resource="jupiter_58"/>
+<Image resource="jupiter_59"/>
+<Image resource="jupiter_60"/>
+<Image resource="jupiter_61"/>
+<Image resource="jupiter_62"/>
+<Image resource="jupiter_63"/>
+<Image resource="jupiter_64"/>
+<Image resource="jupiter_65"/>
+<Image resource="jupiter_66"/>
+<Image resource="jupiter_67"/>
+<Image resource="jupiter_68"/>
+<Image resource="jupiter_69"/>
+<Image resource="jupiter_70"/>
+<Image resource="jupiter_71"/>
+<Image resource="jupiter_72"/>
+<Image resource="jupiter_73"/>
+<Image resource="jupiter_74"/>
+<Image resource="jupiter_75"/>
+<Image resource="jupiter_76"/>
+<Image resource="jupiter_77"/>
+<Image resource="jupiter_78"/>
+<Image resource="jupiter_79"/>
+<Image resource="jupiter_80"/>
+<Image resource="jupiter_81"/>
+<Image resource="jupiter_82"/>
+<Image resource="jupiter_83"/>
+<Image resource="jupiter_84"/>
+<Image resource="jupiter_85"/>
+<Image resource="jupiter_86"/>
+<Image resource="jupiter_87"/>
+<Image resource="jupiter_88"/>
+<Image resource="jupiter_89"/>
+<Image resource="jupiter_90"/>
+<Image resource="jupiter_91"/>
+<Image resource="jupiter_92"/>
+<Image resource="jupiter_93"/>
+<Image resource="jupiter_94"/>
+<Image resource="jupiter_95"/>
+</SequenceImages>
+</PartAnimatedImage>
+</Group>
+<PartImage name="jupiter_night" x="0" y="0" width="40" height="40">
+<Image resource="jupiter_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="saturn_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (49.95424 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 6.16987 * sin(rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.20778 * sin(2 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.0097 * sin(3 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<PartImage name="trail_saturn" x="61" y="61" width="328" height="328">
+<Image resource="trail_saturn"/>
+</PartImage>
+<Group name="saturn_globe" x="192" y="35" width="66" height="66">
+<Group name="saturn_upright" x="0" y="0" width="66" height="66" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(49.95424 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 6.16987 * sin(rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.20778 * sin(2 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.0097 * sin(3 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartAnimatedImage name="saturn" x="0" y="0" width="66" height="66">
+<AnimationController play="ON_VISIBLE" repeat="TRUE"/>
+<SequenceImages loopCount="1" frameRate="10" thumbnail="saturn_00">
+<Image resource="saturn_00"/>
+<Image resource="saturn_01"/>
+<Image resource="saturn_02"/>
+<Image resource="saturn_03"/>
+<Image resource="saturn_04"/>
+<Image resource="saturn_05"/>
+<Image resource="saturn_06"/>
+<Image resource="saturn_07"/>
+<Image resource="saturn_08"/>
+<Image resource="saturn_09"/>
+<Image resource="saturn_10"/>
+<Image resource="saturn_11"/>
+<Image resource="saturn_12"/>
+<Image resource="saturn_13"/>
+<Image resource="saturn_14"/>
+<Image resource="saturn_15"/>
+<Image resource="saturn_16"/>
+<Image resource="saturn_17"/>
+<Image resource="saturn_18"/>
+<Image resource="saturn_19"/>
+<Image resource="saturn_20"/>
+<Image resource="saturn_21"/>
+<Image resource="saturn_22"/>
+<Image resource="saturn_23"/>
+<Image resource="saturn_24"/>
+<Image resource="saturn_25"/>
+<Image resource="saturn_26"/>
+<Image resource="saturn_27"/>
+<Image resource="saturn_28"/>
+<Image resource="saturn_29"/>
+<Image resource="saturn_30"/>
+<Image resource="saturn_31"/>
+<Image resource="saturn_32"/>
+<Image resource="saturn_33"/>
+<Image resource="saturn_34"/>
+<Image resource="saturn_35"/>
+<Image resource="saturn_36"/>
+<Image resource="saturn_37"/>
+<Image resource="saturn_38"/>
+<Image resource="saturn_39"/>
+<Image resource="saturn_40"/>
+<Image resource="saturn_41"/>
+<Image resource="saturn_42"/>
+<Image resource="saturn_43"/>
+<Image resource="saturn_44"/>
+<Image resource="saturn_45"/>
+<Image resource="saturn_46"/>
+<Image resource="saturn_47"/>
+</SequenceImages>
+</PartAnimatedImage>
+</Group>
+<PartImage name="saturn_night" x="0" y="0" width="66" height="66">
+<Image resource="saturn_night"/>
+</PartImage>
+</Group>
+</Group>
+</Group>
+<PartText name="date" x="205" y="406" width="40" height="26"><Text align="CENTER"><Font family="jost_semibold" size="20" color="#FFDCE9FF"><Template>%s<Parameter expression="[DAY]"/></Template></Font></Text>
+</PartText>
+<Group name="comet" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECOND_MILLISECOND] * 6"/>
+<PartImage name="comet_0" x="41" y="41" width="368" height="368">
+<Image resource="comet_0"/>
+</PartImage>
+<PartImage name="comet_1" x="41" y="41" width="368" height="368">
+<Transform target="alpha" value="128 + 127 * sin(rad([SECOND_MILLISECOND] * 126))"/>
+<Image resource="comet_1"/>
+</PartImage>
+</Group>
+<Group name="hour_shadow_fall" x="1" y="2" width="450" height="450">
+<Gyro x="(0.04) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.03) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="hour_shadow_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="([HOUR_0_11] * 30 + [MINUTE] * 0.5)"/>
+<PartImage name="hour_shadow" x="195" y="93" width="60" height="175">
+<Image resource="hour_shadow"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="hour_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(-0.02) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(-0.015) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="hour_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="([HOUR_0_11] * 30 + [MINUTE] * 0.5)"/>
+<PartImage name="hour_light_0" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 0 + 1, 0, 1) * clamp(ceil(0 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_00"/>
+</PartImage>
+<PartImage name="hour_light_1" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 1 + 1, 0, 1) * clamp(ceil(1 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_01"/>
+</PartImage>
+<PartImage name="hour_light_2" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 2 + 1, 0, 1) * clamp(ceil(2 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_02"/>
+</PartImage>
+<PartImage name="hour_light_3" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 3 + 1, 0, 1) * clamp(ceil(3 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_03"/>
+</PartImage>
+<PartImage name="hour_light_4" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 4 + 1, 0, 1) * clamp(ceil(4 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_04"/>
+</PartImage>
+<PartImage name="hour_light_5" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 5 + 1, 0, 1) * clamp(ceil(5 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_05"/>
+</PartImage>
+<PartImage name="hour_light_6" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 6 + 1, 0, 1) * clamp(ceil(6 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_06"/>
+</PartImage>
+<PartImage name="hour_light_7" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 7 + 1, 0, 1) * clamp(ceil(7 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_07"/>
+</PartImage>
+<PartImage name="hour_light_8" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 8 + 1, 0, 1) * clamp(ceil(8 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_08"/>
+</PartImage>
+<PartImage name="hour_light_9" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 9 + 1, 0, 1) * clamp(ceil(9 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_09"/>
+</PartImage>
+<PartImage name="hour_light_10" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 10 + 1, 0, 1) * clamp(ceil(10 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_10"/>
+</PartImage>
+<PartImage name="hour_light_11" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 11 + 1, 0, 1) * clamp(ceil(11 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_11"/>
+</PartImage>
+<PartImage name="hour_light_12" x="211" y="109" width="28" height="143" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360)) - 12 + 1, 0, 1) * clamp(ceil(12 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([HOUR_0_11] * 30 + [MINUTE] * 0.5)) / 360))), 0, 1)"/>
+<Image resource="hour_00"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="minute_shadow_fall" x="2" y="3" width="450" height="450">
+<Gyro x="(0.06667) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(0.05) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="minute_shadow_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)"/>
+<PartImage name="minute_shadow" x="197" y="36" width="56" height="238">
+<Image resource="minute_shadow"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="minute_depth" x="0" y="0" width="450" height="450">
+<Gyro x="(-0.03333) * clamp([ACCELEROMETER_ANGLE_X], -45, 45)" y="(-0.025) * clamp([ACCELEROMETER_ANGLE_Y], -60, 60)"/>
+<Group name="minute_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)"/>
+<PartImage name="minute_light_0" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 0 + 1, 0, 1) * clamp(ceil(0 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_00"/>
+</PartImage>
+<PartImage name="minute_light_1" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 1 + 1, 0, 1) * clamp(ceil(1 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_01"/>
+</PartImage>
+<PartImage name="minute_light_2" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 2 + 1, 0, 1) * clamp(ceil(2 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_02"/>
+</PartImage>
+<PartImage name="minute_light_3" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 3 + 1, 0, 1) * clamp(ceil(3 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_03"/>
+</PartImage>
+<PartImage name="minute_light_4" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 4 + 1, 0, 1) * clamp(ceil(4 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_04"/>
+</PartImage>
+<PartImage name="minute_light_5" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 5 + 1, 0, 1) * clamp(ceil(5 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_05"/>
+</PartImage>
+<PartImage name="minute_light_6" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 6 + 1, 0, 1) * clamp(ceil(6 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_06"/>
+</PartImage>
+<PartImage name="minute_light_7" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 7 + 1, 0, 1) * clamp(ceil(7 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_07"/>
+</PartImage>
+<PartImage name="minute_light_8" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 8 + 1, 0, 1) * clamp(ceil(8 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_08"/>
+</PartImage>
+<PartImage name="minute_light_9" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 9 + 1, 0, 1) * clamp(ceil(9 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_09"/>
+</PartImage>
+<PartImage name="minute_light_10" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 10 + 1, 0, 1) * clamp(ceil(10 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_10"/>
+</PartImage>
+<PartImage name="minute_light_11" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 11 + 1, 0, 1) * clamp(ceil(11 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_11"/>
+</PartImage>
+<PartImage name="minute_light_12" x="213" y="52" width="24" height="206" alpha="0">
+<Transform target="alpha" value="255 * clamp((12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360)) - 12 + 1, 0, 1) * clamp(ceil(12 + 1 - (12 * fract(20 + (322 + 2.6 * clamp([ACCELEROMETER_ANGLE_X], -45, 45) + 1.8 * clamp([ACCELEROMETER_ANGLE_Y], -60, 60) - ([MINUTE] * 6 + [SECOND_MILLISECOND] * 0.1)) / 360))), 0, 1)"/>
+<Image resource="minute_00"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="corona_a" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECOND_MILLISECOND] * 12"/>
+<PartImage name="corona_0" x="161" y="161" width="128" height="128">
+<Image resource="corona_0"/>
+</PartImage>
+</Group>
+<Group name="corona_b" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="0 - [SECOND_MILLISECOND] * 18"/>
+<PartImage name="corona_1" x="161" y="161" width="128" height="128">
+<Image resource="corona_1"/>
+</PartImage>
+</Group>
+<Group name="sun_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECOND_MILLISECOND] * 6"/>
+<PartImage name="sun" x="211" y="211" width="28" height="28">
+<Image resource="sun"/>
+</PartImage>
+</Group>
+<PartAnimatedImage name="wake" x="11" y="11" width="428" height="428">
+<AnimationController play="ON_VISIBLE" repeat="FALSE" loopCount="1" afterPlaying="HIDE"/>
+<SequenceImages loopCount="1" frameRate="30" thumbnail="wake_00">
+<Image resource="wake_00"/>
+<Image resource="wake_01"/>
+<Image resource="wake_02"/>
+<Image resource="wake_03"/>
+<Image resource="wake_04"/>
+<Image resource="wake_05"/>
+<Image resource="wake_06"/>
+<Image resource="wake_07"/>
+<Image resource="wake_08"/>
+<Image resource="wake_09"/>
+<Image resource="wake_10"/>
+<Image resource="wake_11"/>
+<Image resource="wake_12"/>
+<Image resource="wake_13"/>
+<Image resource="wake_14"/>
+<Image resource="wake_15"/>
+<Image resource="wake_16"/>
+<Image resource="wake_17"/>
+</SequenceImages>
+</PartAnimatedImage>
+<PartDraw name="open_star_finder" x="0" y="0" width="450" height="450">
+<Launch target="com.akashganga.sky/com.akashganga.sky.MainActivity"/>
+<Ellipse x="0" y="0" width="450" height="450"><Fill color="#01000000"/>
+</Ellipse>
+</PartDraw>
+</Group>
+<Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+<Variant mode="AMBIENT" target="alpha" value="255"/>
+<Group name="galaxy_aod_turn" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[SECONDS_IN_DAY] / 240"/>
+<PartImage name="galaxy_aod" x="5" y="5" width="440" height="440">
+<Image resource="galaxy_aod"/>
+</PartImage>
+</Group>
+<PartImage name="frame_aod" x="0" y="0" width="450" height="450">
+<Image resource="frame_aod"/>
+</PartImage>
+<Group name="planets_aod" x="0" y="0" width="450" height="450" alpha="130">
+<Group name="mercury_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (252.25032 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 23.43959 * sin(rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 3.02852 * sin(2 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.53974 * sin(3 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="mercury_globe" x="217" y="183" width="16" height="16">
+<Group name="mercury_upright" x="0" y="0" width="16" height="16" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(252.25032 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 23.43959 * sin(rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 3.02852 * sin(2 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.53974 * sin(3 * rad(174.79252 + 4.092338796 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="mercury" x="0" y="0" width="16" height="16">
+<Image resource="mercury_00"/>
+</PartImage>
+</Group>
+<PartImage name="mercury_night" x="0" y="0" width="16" height="16">
+<Image resource="mercury_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="venus_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (181.9791 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 0.77655 * sin(rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00329 * sin(2 * rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="venus_globe" x="214" y="160" width="22" height="22">
+<Group name="venus_upright" x="0" y="0" width="22" height="22" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(181.9791 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 0.77655 * sin(rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00329 * sin(2 * rad(50.37663 + 1.602130349 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="venus" x="0" y="0" width="22" height="22">
+<Image resource="venus_00"/>
+</PartImage>
+</Group>
+<PartImage name="venus_night" x="0" y="0" width="22" height="22">
+<Image resource="venus_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="earth_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (100.46457 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 1.9149 * sin(rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.02 * sin(2 * rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="earth_globe" x="211" y="133" width="28" height="28">
+<Group name="earth_upright" x="0" y="0" width="28" height="28" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(100.46457 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 1.9149 * sin(rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.02 * sin(2 * rad(-2.47311 + 0.985609119 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="earth" x="0" y="0" width="28" height="28">
+<Image resource="earth_00"/>
+</PartImage>
+</Group>
+<PartImage name="earth_night" x="0" y="0" width="28" height="28">
+<Image resource="earth_night"/>
+</PartImage>
+</Group>
+<Group name="moon_orbit" x="202" y="124" width="46" height="46" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="180 - [MOON_PHASE_POSITION] * 12.19"/>
+<Group name="moon_upright" x="17" y="0" width="12" height="12" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="[MOON_PHASE_POSITION] * 12.19 - 180"/>
+<PartImage name="moon" x="0" y="0" width="12" height="12">
+<Image resource="moon"/>
+</PartImage>
+</Group>
+</Group>
+</Group>
+<Group name="mars_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (355.44657 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 10.69051 * sin(rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.6247 * sin(2 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.05056 * sin(3 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="mars_globe" x="215" y="113" width="20" height="20">
+<Group name="mars_upright" x="0" y="0" width="20" height="20" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(355.44657 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 10.69051 * sin(rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.6247 * sin(2 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.05056 * sin(3 * rad(19.3902 + 0.524032930 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="mars" x="0" y="0" width="20" height="20">
+<Image resource="mars_00"/>
+</PartImage>
+</Group>
+<PartImage name="mars_night" x="0" y="0" width="20" height="20">
+<Image resource="mars_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="jupiter_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (34.39644 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 5.54303 * sin(rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.16768 * sin(2 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00703 * sin(3 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="jupiter_globe" x="205" y="72" width="40" height="40">
+<Group name="jupiter_upright" x="0" y="0" width="40" height="40" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(34.39644 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 5.54303 * sin(rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.16768 * sin(2 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.00703 * sin(3 * rad(19.66796 + 0.083086819 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="jupiter" x="0" y="0" width="40" height="40">
+<Image resource="jupiter_00"/>
+</PartImage>
+</Group>
+<PartImage name="jupiter_night" x="0" y="0" width="40" height="40">
+<Image resource="jupiter_night"/>
+</PartImage>
+</Group>
+</Group>
+<Group name="saturn_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="114.22 - (49.95424 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 6.16987 * sin(rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.20778 * sin(2 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.0097 * sin(3 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))))"/>
+<Group name="saturn_globe" x="192" y="35" width="66" height="66">
+<Group name="saturn_upright" x="0" y="0" width="66" height="66" pivotX="0.5" pivotY="0.5">
+<Transform target="angle" value="(49.95424 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24) + 6.16987 * sin(rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.20778 * sin(2 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24))) + 0.0097 * sin(3 * rad(-42.64464 + 0.033470051 * (365 * ([YEAR] - 2000) + floor(([YEAR] - 1997) / 4) + [DAY_OF_YEAR] - 1.5 + [HOUR_0_23] / 24)))) - 114.22"/>
+<PartImage name="saturn" x="0" y="0" width="66" height="66">
+<Image resource="saturn_00"/>
+</PartImage>
+</Group>
+<PartImage name="saturn_night" x="0" y="0" width="66" height="66">
+<Image resource="saturn_night"/>
+</PartImage>
+</Group>
+</Group>
+</Group>
+<AnalogClock x="0" y="0" width="450" height="450">
+<HourHand resource="hour_aod" x="211" y="109" width="28" height="143" pivotX="0.5" pivotY="0.811189"/>
+<MinuteHand resource="minute_aod" x="213" y="52" width="24" height="206" pivotX="0.5" pivotY="0.839806"/>
+</AnalogClock>
+<PartImage name="sun_aod" x="211" y="211" width="28" height="28" alpha="120">
+<Image resource="sun"/>
+</PartImage>
+</Group>
+</Scene>
+</WatchFace>

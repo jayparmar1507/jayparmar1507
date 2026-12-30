@@ -1,0 +1,1 @@
+package android.opengl; public class GLES30 extends GLES20{ public static void glGenVertexArrays(int n,int[] o,int i){o[i]=org.lwjgl.opengles.GLES30.glGenVertexArrays();} public static void glBindVertexArray(int a){org.lwjgl.opengles.GLES30.glBindVertexArray(a);} }

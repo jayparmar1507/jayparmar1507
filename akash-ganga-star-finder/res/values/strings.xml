@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Akash Ganga Sky</string>
+    <string name="about_picture">The sky in the direction the watch points. Tap to be guided to the next star or planet.</string>
+</resources>
