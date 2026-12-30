@@ -235,6 +235,7 @@ face.setSkin(0);
  const layers={bg:[bg],figure:[hero],clock:[clock],hud:[hud.m],aod:[aod.m],ring:[ring]},all=Object.values(layers).flat();
  face.rec={size(n){R.setPixelRatio(1);R.setSize(n,n,false)},
   show(names){all.forEach(o=>o.layers.mask=0);names.forEach(n=>layers[n].forEach(o=>o.traverse(c=>c.layers.mask=1)));all.forEach(o=>{if(!names.some(n=>layers[n].includes(o)))o.traverse(c=>c.layers.mask=0)})},
+  only(objs,not=[]){all.forEach(o=>o.traverse(c=>c.layers.mask=0));objs.forEach(o=>o.traverse(c=>c.layers.mask=1));not.forEach(o=>o.traverse(c=>c.layers.mask=0))},
   shot(clear='#000',type='image/jpeg'){tx=ty=0;pose();cam.position.x+=0;R.setClearColor(clear,1);const tm=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(RT);R.clear();R.render(F,cam);R.setRenderTarget(null);R.toneMapping=tm;R.render(qs,qc);return R.domElement.toDataURL(type,.97)},
   amb(v){amb=v}}}
 
@@ -253,3 +254,7 @@ face.main=['bg','figure'];
 face.advances=()=>Object.fromEntries([...'0123456789:'].map(c=>[c,adv(c)]));
 face.glyph=(c,outline)=>{if(outline){drawAod(c);lit=litTo=0}else{lit=litTo=1;setTime(c,false);slots[0].x=slots[0].tx=0}};
 face.aodShot=()=>{setAod(true);lit=0;for(let i=0;i<480;i++)step(1/240);drawAod('');face.rec.show(['figure']);return face.rec.shot('#000','image/png')};
+
+/* still cut-outs the watch moves by itself */
+const headPose=(y,p,r,m,x=0,z=0)=>()=>{look(y,p,r,m,x,z)();springs.forEach(s=>{s.x=s.to;s.v=0});for(let i=0;i<240;i++)step(1/240);face.rec.only([head])};
+face.sprites={bg:()=>face.rec.only([bg]),body:()=>face.rec.only([hero],[head]),front:headPose(0,0,0,'smirk'),right:headPose(.42,.02,.04,'open',7),left:headPose(-.42,.03,-.05,'smirk',-7),down:headPose(-.06,.2,0,'bored',0,9),wink:headPose(.05,-.05,.16,'wink'),wide:headPose(.08,.06,0,'wide'),angry:headPose(0,.12,0,'angry')};

@@ -18,21 +18,33 @@ class Face:
     @lru_cache(16)
     def clip(s, n): return [f.convert('RGBA') for f in ImageSequence.Iterator(Image.open(f'{s.res}/drawable-nodpi/{n}.webp'))]
     def ev(s, e):
-        m = re.fullmatch(r'(.+?)\s*\?\s*(.+?)\s*:\s*(.+)', e)
-        if m: return s.ev(m[2]) if s.ev(m[1]) else s.ev(m[3])
+        depth = 0                                                              # a ? b : c, with nesting
+        for i, c in enumerate(e):
+            depth += (c == '(') - (c == ')')
+            if c == '?' and not depth:
+                for j in range(i, len(e)):
+                    depth += (e[j] == '(') - (e[j] == ')')
+                    if e[j] == ':' and not depth: return s.ev(e[i+1:j]) if s.ev(e[:i]) else s.ev(e[j+1:])
+        e = e.strip()
+        if e[0] == '(' and '?' in e: assert e[-1] == ')'; return s.ev(e[1:-1])
         def src(k):
             if k[1] not in s.d: raise KeyError('unknown source ' + k[1])
             return repr(s.d[k[1]])
-        return eval(re.sub(r'\[(\w+)\]', src, e), {'floor': math.floor, 'round': lambda v: int(math.floor(v + .5))})
+        return eval(re.sub(r'\[(\w+)\]', src, e).replace('||', ' or ').strip(), {'floor': math.floor, 'round': lambda v: int(math.floor(v + .5))})
     def attrs(s, el, ambient):
         a = dict(el.attrib)
-        for t in el.findall('Transform'): a[t.get('target')] = s.ev(t.get('value'))
+        for t in el.findall('Transform'):
+            v = s.ev(t.get('value')); an = t.find('Animation')
+            if an is not None and s.frac < float(an.get('duration')):          # ease from last second's value
+                now = s.d; s.d = {**now, 'SECOND': (now['SECOND'] - 1) % 60}; old = s.ev(t.get('value')); s.d = now
+                k = s.frac / float(an.get('duration')); k = {'EASE_OUT': 1 - (1 - k) ** 2, 'EASE_IN_OUT': k * k * (3 - 2 * k)}.get(an.get('interpolation'), k); v = old + (v - old) * k
+            a[t.get('target')] = v
         for v in el.findall('Variant'):
             if ambient: a[v.get('target')] = s.ev(v.get('value'))
         return a
-    def render(s, playing={}, ambient=False, **data):
+    def render(s, playing={}, ambient=False, frac=1, **data):
         """playing: {part name: (clip resource, frame number)}"""
-        s.d = {**DATA, **data}; s.cv = Image.new('RGBA', (450, 450), '#000'); s.play = playing; s.amb = ambient; s.walk(s.root.find('Scene'))
+        s.frac = frac; s.d = {**DATA, **data}; s.cv = Image.new('RGBA', (450, 450), '#000'); s.play = playing; s.amb = ambient; s.walk(s.root.find('Scene'))
         m = Image.new('L', (1800, 1800)); ImageDraw.Draw(m).ellipse((0, 0, 1799, 1799), fill=255); o = Image.new('RGB', (450, 450)); o.paste(s.cv.convert('RGB'), (0, 0), m.resize((450, 450), 1)); return o
     def put(s, im, x, y):
         l = Image.new('RGBA', (450, 450)); l.paste(im, (int(x), int(y))); s.cv = Image.alpha_composite(s.cv, l)
@@ -42,9 +54,13 @@ class Face:
             if float(a.get('alpha', 255)) == 0: continue
             x, y = float(a.get('x', 0)), float(a.get('y', 0))
             if c.tag == 'Group': s.walk(c)
-            elif c.tag == 'PartImage': s.put(s.img(c.find('Image').get('resource')), x, y)
+            elif c.tag == 'PartImage':
+                im = s.img(c.find('Image').get('resource')); assert im.size == (int(a['width']), int(a['height'])); l = Image.new('RGBA', (450, 450)); l.paste(im, (round(x), round(y)))
+                if float(a.get('angle', 0)): l = l.rotate(-float(a['angle']), 3, center=(x + float(a['pivotX']) * im.width, y + float(a['pivotY']) * im.height))
+                if float(a.get('alpha', 255)) < 255: l.putalpha(l.getchannel('A').point(lambda v, k=float(a['alpha']) / 255: int(v * k)))
+                s.cv = Image.alpha_composite(s.cv, l)
             elif c.tag == 'PartAnimatedImage':
-                if a['name'] in s.play: n, i = s.play[a['name']]; assert any(k.get('resource') == n for k in c.iter('AnimatedImage')); s.put(s.clip(n)[i], x, y)
+                if a['name'] in s.play: n, i = s.play[a['name']]; assert any(k.get('resource') == n for k in c.iter('AnimatedImage')); s.put(s.clip(n)[i].resize((int(a['width']), int(a['height'])), 1), x, y)
             elif c.tag == 'PartDraw': s.arc(c.find('Arc'))
             elif c.tag == 'PartText': s.text(c, x, y, float(a['width']), float(a['height']))
             elif c.tag == 'Condition':

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Turn a face's recorded clips into a signed Watch Face Format APK.  usage: tools/build.py <face> <recordings dir> [light]
-light = half the frames at 270 px, so that every frame of every clip together stays under 100 MB of memory."""
+"""Turn a face's recordings into a signed Watch Face Format APK.  usage: tools/build.py <face> <recordings dir>
+Nothing plays as a clip by itself: the characters are still cut-outs that the watch slides and tilts. Clips are small and only run on a tap."""
 import json, math, os, shutil, subprocess as sp, sys, glob
 from concurrent.futures import ThreadPoolExecutor
 from xml.sax.saxutils import quoteattr as q
@@ -9,15 +9,14 @@ from PIL import Image
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-LIGHT = 'light' in sys.argv[3:]
 face, rec = sys.argv[1], os.path.join(os.path.abspath(sys.argv[2]), sys.argv[1])
 cfg = json.load(open(f'{ROOT}/faces/{face}/face.json'))
-work = os.path.join(os.path.dirname(rec), 'build_' + face + ('_light' if LIGHT else '')); res = work + '/res'
+work = os.path.join(os.path.dirname(rec), 'build_' + face); res = work + '/res'
 shutil.rmtree(work, ignore_errors=True)
 for d in ('drawable-nodpi', 'raw', 'xml', 'values', 'font'): os.makedirs(f'{res}/{d}')
 draw = lambda n: f'{res}/drawable-nodpi/{n}'
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(('JAVA_TOOL', '_JAVA'))}
-FPS, C, WHITE = 25, 225, 239 / 255          # WHITE: what pure white becomes after the scene's tone curve
+C, WHITE = 225, 239 / 255          # WHITE: what pure white becomes after the scene's tone curve
 
 def small(p, box=None):
     im = Image.open(p).convert('RGB').resize((450, 450), Image.LANCZOS)
@@ -30,29 +29,22 @@ def cutout(black, white, glow=None, box=None):
     if glow:
         g = np.asarray(small(glow, box), float) / 255; g[g < .02] = 0
         rgb = 1 - (1 - rgb) * (1 - g); a = np.maximum(a, rgb.max(2))
-    if glow: a = a * np.clip((449 - np.arange(a.shape[1])) / 45, 0, 1)      # may be shifted left: no hard edge
     out = np.dstack([np.where(a[..., None] > 0, rgb / np.maximum(a, 1e-3)[..., None], 0).clip(0, 1), a])
     return Image.fromarray((out * 255).round().astype('uint8'), 'RGBA')
 
-def webp(name, frames, res_name, keep_alpha):
-    if LIGHT: frames = [f.resize((270, 270), Image.LANCZOS) for f in frames[::2]]
-    kw = dict(quality=82, method=4, alpha_quality=80) if keep_alpha else dict(quality=80, method=4)
-    frames[0].save(draw(res_name + '.webp'), 'WEBP', save_all=True, append_images=frames[1:], duration=1000 // FPS * (2 if LIGHT else 1), loop=1, minimize_size=False, kmax=25, **kw)
-    return res_name, len(frames), os.path.getsize(draw(res_name + '.webp'))
+def trim(im):
+    x0, y0, x1, y1 = im.getchannel('A').point(lambda v: 255 if v > 5 else 0).getbbox(); return im.crop((x0, y0, x1, y1)), x0, y0
 
-def clip(job):
-    kind, name = job; d = f'{rec}/{name}/'
-    if kind == 'burst':
-        f = [cutout(p.replace('_add', '_k'), p.replace('_add', '_w'), p) for p in sorted(glob.glob(d + '*_add.jpg'))]
-        return webp(name, f + [Image.new('RGBA', (450, 450))], 'clip_' + name, True)
-    return webp(name, [small(p) for p in sorted(glob.glob(d + '*_f.jpg'))], 'clip_' + name, False)
-
-# ---- pictures
-cl = cfg['clips']; jobs = [(k, cl[k]) for k in ('idle', 'wake', 'minute', 'burst') if cl.get(k) and not (LIGHT and k == 'idle')] + [('tap', n) for n in cl['taps']]
-with ThreadPoolExecutor(4) as ex:
-    for r in ex.map(clip, jobs): print('  %-14s %3d frames  %.1f MB' % (r[0], r[1], r[2] / 1e6))
-small(sorted(glob.glob(f'{rec}/{cl["idle"]}/*_f.jpg'))[0]).save(draw('rest.webp'), quality=92, method=6)
-small(f'{rec}/stills/aodfig.png').save(draw('aod.png'))
+# ---- pictures: every one is cut to its own size, so the watch holds and draws as little as possible
+SPR = {}
+def sprite(n):
+    if n not in SPR:
+        k, w = (f'{rec}/sprites/{n}_{c}.png' for c in 'kw'); im = cutout(k, w, k if n[:2] in ('fx', 'w_') else None)
+        if n[:2] == 'fx':       # effects may slide or be shifted: no hard edge at the rim of the screen
+            a = np.asarray(im).copy(); a[..., 3] = a[..., 3] * np.clip((449 - np.arange(450)) / 45, 0, 1); im = Image.fromarray(a)
+        im, x, y = trim(im); im.save(draw(n + '.webp'), quality=90, method=6); SPR[n] = (x, y, *im.size)
+    return SPR[n]
+im, AX, AY = trim(Image.merge('RGBA', (*(o := small(f'{rec}/stills/aodfig.png')).split(), o.convert('L').point(lambda v: 255 if v > 8 else 0)))); im.save(draw('aod.png')); AW, AH = im.size
 TOP, H, DW, CW = 294, 90, 80, 32
 for c in '0123456789c':
     w = CW if c == 'c' else DW; box = (C - w // 2, TOP, C + w // 2, TOP + H)
@@ -71,22 +63,54 @@ pt = lambda deg, r: '%.3f %.3f' % (r * math.sin(math.radians(deg)), -r * math.co
 size = lambda i: (S['width'] * 1.25, S['height'] * 1.35) if major and i % major == 0 else (S['width'], S['height'])
 svg = [f'<path transform="translate({x} {y}) scale({s})" fill="{c}" d="{ICON[n]}"/>' for n, x, y, c, s in cfg['icons']]
 svg += [f'<text x="{x}" y="{y}" font-size="{s}" fill="{c}" text-anchor="middle">{t}</text>' for t, x, y, s, c in cfg['labels']]
-for i in range(60):
-    w, h = size(i); svg.append(f'<rect x="{-w/2}" y="{-S["radius"]-h/2}" width="{w}" height="{h}" fill="{S["off"]}" transform="rotate({S["first"]+i*S["step"]})"/>')
-for b in cfg['bars']:
-    a, z = sorted((b['from'], b['to'])); svg.append(f'<path d="M{pt(a,210.5)}A210.5 210.5 0 0 1 {pt(z,210.5)}" stroke="{b["track"]}" stroke-width="13" fill="none"/>')
-html = f'''<style>@font-face{{font-family:S;src:url(file://{ROOT}/engine/saira-semi-condensed-latin-500-normal.woff2)}}body{{margin:0}}text{{font-family:S}}</style><svg width="450" height="450" viewBox="-225 -225 450 450">{"".join(svg)}</svg>'''
-open(work + '/print.html', 'w').write(html)
-sp.run(['node', '-e', '''const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:450,height:450}});await p.goto('file://'+process.argv[1]);await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:process.argv[2],omitBackground:true});await b.close()})()''', work + '/print.html', draw('small_print.png')], check=True)
+holes = [f'<rect x="{-w/2}" y="{-S["radius"]-h/2}" width="{w}" height="{h}" transform="rotate({S["first"]+i*S["step"]})"/>' for i in range(60) for w, h in [size(i)]]
+page = lambda body: f'''<style>@font-face{{font-family:S;src:url(file://{ROOT}/engine/saira-semi-condensed-latin-500-normal.woff2)}}body{{margin:0}}text{{font-family:S}}</style><svg width="450" height="450" viewBox="-225 -225 450 450">{"".join(body)}</svg>'''
+for n, body in (('print', svg), ('holes', holes)): open(f'{work}/{n}.html', 'w').write(page(body))
+sp.run(['node', '-e', '''const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:450,height:450}});for(const f of['print','holes']){await p.goto('file://'+process.argv[1]+'/'+f+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:process.argv[1]+'/'+f+'.png',omitBackground:true})}await b.close()})()''', work], check=True)
+prints = []
+for k, (n, x, y, *_) in enumerate([(i[0], i[1], i[2]) for i in cfg['icons']] + [(l[0], l[1], l[2] - 5) for l in cfg['labels']]):
+    bx, by = C + x - 40, C + y - 15; im, dx, dy = trim(Image.open(work + '/print.png').crop((bx, by, bx + 80, by + 30))); im.save(draw(f'print_{k}.png')); prints.append((k, bx + dx, by + dy, *im.size))
+# The seconds are slits in the background: a plain arc moves behind them, which is far cheaper than drawing 60 ticks.
+slit = 1 - np.asarray(Image.open(work + '/holes.png').getchannel('A'), float) / 255
+def slitted(im, box=(0, 0, 450, 450)): return Image.fromarray(np.dstack([np.asarray(im), (slit[box[1]:box[3], box[0]:box[2]] * 255).astype('uint8')]), 'RGBA')
+slitted(small(f'{rec}/sprites/bg_k.png')).save(draw('back.webp'), quality=88, method=6)
+box, K = tuple(cfg['tapArea']), cfg['tapScale']; TW, TH = box[2] - box[0], box[3] - box[1]
+for n, idx in cfg['taps'].items():
+    fr = [slitted(small(f'{rec}/{n}/{i:04d}_f.jpg', box), box).resize((round(TW * K), round(TH * K)), Image.LANCZOS) for i in idx]
+    fr[0].save(draw(f'clip_{n}.webp'), 'WEBP', save_all=True, append_images=fr[1:], duration=95, loop=1, quality=82, method=6)
 
 # ---- watchface.xml
 FULL = 'x="0" y="0" width="450" height="450"'
-def anim(name, play, inner, extra=''):
-    return f'''<PartAnimatedImage name="{name}" {FULL}>{extra}
-        <AnimationController {play} beforePlaying="HIDE" afterPlaying="HIDE"/>
-        {inner}
-      </PartAnimatedImage>'''
-one = lambda n: f'<AnimatedImage resource="clip_{n}" format="WEBP"/>'
+LOOP, SEC = cfg['loop'], '[SECOND]'
+when = lambda ph: f'({SEC} == 0)' if ph == 'minute' else f'(({SEC} % {LOOP}) == {ph})'
+calm = lambda e, still: f'[BATTERY_PERCENT] > 15 ? ({e}) : {still}'            # nothing moves on a nearly empty battery
+def move(target, e, still, dur=.3, how='EASE_OUT'):
+    return f'<Transform target="{target}" value={q(calm(e, still))}>' + (f'<Animation duration="{dur}" fps="15" interpolation="{how}"/>' if dur else '') + '</Transform>'
+def pick(cases, other):
+    e = str(other)
+    for c, v in cases: e = f'{c} ? {v} : ({e})'
+    return e
+def part(n, extra, alpha=255, piv=None):
+    x, y, w, h = sprite(n); pv = f' pivotX="{(piv[0]-x)/w:.4f}" pivotY="{(piv[1]-y)/h:.4f}"' if piv else ''
+    return f'<PartImage name="{n}" x="{x}" y="{y}" width="{w}" height="{h}"{pv} alpha="{alpha}">{extra}<Image resource="{n}"/></PartImage>'
+def actor(a):
+    out, rest = [], a['rest']; x, y, *_ = sprite(rest); ph = [k for k in a['poses']]; mv = a['moves']
+    sway = move('angle', f'(({SEC} % 4) < 2) ? {-a["sway"]} : {a["sway"]}', 0, .6, 'EASE_IN_OUT') if a.get('sway') else ''
+    ex = ''.join(move(t, pick([(when(k), o + v[i]) for k, v in mv.items() if v[i]], o), o) for i, (t, o) in enumerate((('x', x), ('y', y))) if any(v[i] for v in mv.values()))
+    ex += sway + (move('alpha', f'({" || ".join(map(when, ph))}) ? 0 : 255', 255, 0) if ph else '')
+    out.append(part(rest, ex, 255, a.get('pivot')))
+    groups = {}
+    for k, p in a['poses'].items(): groups.setdefault(p['sprite'], []).append((k, p))
+    for n, ks in groups.items():
+        p = ks[0][1]; c = '(' + ' || '.join(when(k) for k, _ in ks) + ')'; X, Y, *_ = sprite(n); f, t = p.get('from', [0, 0]), p.get('to', [0, 0])
+        ex = ''.join(move(g, f'{c} ? {o + t[i]} : {o + f[i]}', o) for i, (g, o) in enumerate((('x', X), ('y', Y))) if f[i] != t[i])
+        out.append(part(n, ex + sway + move('alpha', f'{c} ? 255 : 0', 0, 0), 0, a.get('pivot')))
+    return ''.join(out)
+def effect(n, e):
+    c = when(e['at']); X, Y, *_ = sprite(n); f = e.get('from', [0, 0])
+    ex = ''.join(move(g, f'{c} ? {o} : {o + f[i]}', o) for i, (g, o) in enumerate((('x', X), ('y', Y))) if f[i])
+    if e.get('digit'): ex += f'<Transform target="x" value={q(f"[HOUR_1_12] < 10 ? {X - DW // 2} : {X}")}/>'
+    return part(n, ex + move('alpha', f'{c} ? 255 : 0', 0, .25), 0)
 def text(x, y, s, col, body, w=110):
     h = round(s * 1.7); top = round(C + y - s * (ASC - DESC) / 2 - h / 2)
     return f'''<PartText x="{round(C+x-w/2)}" y="{top}" width="{w}" height="{h}"><Text align="CENTER"><Font family="saira_bold" size="{s}" color="{col}">{body}</Font></Text></PartText>'''
@@ -100,26 +124,26 @@ for n, x, y, s, c in cfg['values']:
         hud.append(f'''<Condition><Expressions><Expression name="pulse"><![CDATA[[HEART_RATE] > 0]]></Expression></Expressions>
         <Compare expression="pulse">{text(x, y, s, c, VAL[n])}</Compare><Default>{text(x, y, s, c, '--')}</Default></Condition>''')
     else: hud.append(text(x, y, s, c, VAL[n], 170 if n == 'fulldate' else 110))
-def ticks(every, w, h):
-    """Lit seconds: a dashed arc that always begins exactly on a tick."""
-    r = S['radius']; half = math.degrees(w / 2 / r); step = abs(S['step']) * every; gap = math.radians(step) * r - w
-    n = '[SECOND]' if every == 1 else f'floor([SECOND] / {every})'
-    if S['step'] > 0: a, z, t = S['first'] - half, S['first'] + half, ('endAngle', f'{S["first"]+half:.3f} + {n} * {step:.4f}')
-    else: a, z, t = S['first'] - half, S['first'] + half, ('startAngle', f'{S["first"]-half:.3f} - {n} * {step:.4f}')
-    return f'''<PartDraw {FULL}><Arc centerX="225" centerY="225" width="{2*r}" height="{2*r}" startAngle="{a:.3f}" endAngle="{z:.3f}">
-        <Transform target="{t[0]}" value="{t[1]}"/><Stroke color="{S['on']}" thickness="{h:.2f}" dashIntervals="{w:.3f} {gap:.3f}"/></Arc></PartDraw>'''
-draws = [ticks(1, S['width'], S['height'])] + ([ticks(major, S['width'] * 1.25, S['height'] * 1.35)] if major else [])
+def arc(r, thick, col, a, z, tr=''):
+    return f'<PartDraw {FULL}><Arc centerX="225" centerY="225" width="{2*r}" height="{2*r}" startAngle="{a}" endAngle="{z}">{tr}<Stroke color="{col}" thickness="{thick}"/></Arc></PartDraw>'
+st, hf = S['step'], abs(S['step']) / 2; lo, hi = (S['first'] - hf, S['first'] + hf); far = S['first'] + 59 * st
+TH_ = round(S['height'] * (1.35 if major else 1) + 4)
+grow = ('endAngle', f'{hi:.3f} + {SEC} * {st}') if st > 0 else ('startAngle', f'{lo:.3f} - {SEC} * {-st}')
+ring = arc(S['radius'], TH_, S['off'], f'{min(lo, far - hf):.3f}', f'{max(hi, far + hf) - .05:.3f}') + arc(S['radius'], TH_, S['on'], f'{lo:.3f}', f'{hi:.3f}', f'<Transform target="{grow[0]}" value="{grow[1]}"/>')
+draws = []
 for b in cfg['bars']:
     k = abs(b['to'] - b['from']) / 100; up = b['to'] > b['from']
     t = ('endAngle', f'{b["from"]} + [{b["source"]}] * {k}') if up else ('startAngle', f'{b["from"]} - [{b["source"]}] * {k}')
+    a, z = sorted((b['from'], b['to'])); draws.append(arc(210.5, 13, b['track'], a, z))
     draws.append(f'''<PartDraw {FULL}><Arc centerX="225" centerY="225" width="421" height="421" startAngle="{b['from']}" endAngle="{b['from']}">
         <Transform target="{t[0]}" value="{t[1]}"/><Stroke color="{b['color']}" thickness="9"/></Arc></PartDraw>''')
 def font(name, pre):
     ch = ''.join(f'<Character name="{":" if c == "c" else c}" resource="{pre}_{c}" width="{CW if c == "c" else DW}" height="{H}"/>' for c in '0123456789c')
     return f'<BitmapFont name="{name}">{ch}</BitmapFont>'
 clock = lambda fam: f'''<DigitalClock x="0" y="{TOP}" width="450" height="{H}"><TimeText format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="{H}"><BitmapFont family="{fam}" size="{H}"/></TimeText></DigitalClock>'''
-taps = f'<AnimatedImages change="TAP">{"".join(one(n) for n in cl["taps"])}</AnimatedImages>'
-burst = anim('burst', 'play="ON_NEXT_MINUTE"', one(cl['burst']), f'<Transform target="x" value={q("[HOUR_1_12] < 10 ? -%d : 0" % (DW // 2))}/>') if cl.get('burst') else ''
+tap = f'''<PartAnimatedImage name="taps" x="{box[0]}" y="{box[1]}" width="{TW}" height="{TH}"><AnimationController play="TAP" beforePlaying="HIDE" afterPlaying="HIDE"/>
+        <AnimatedImages change="TAP">{"".join(f'<AnimatedImage resource="clip_{n}" format="WEBP"/>' for n in cfg["taps"])}</AnimatedImages></PartAnimatedImage>'''
+fx = lambda top: ''.join(effect(n, e) for n, e in cfg['effects'].items() if bool(e.get('top')) == top)
 xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <WatchFace width="450" height="450" clipShape="CIRCLE">
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
@@ -128,20 +152,20 @@ xml = f'''<?xml version="1.0" encoding="utf-8"?>
   <Scene backgroundColor="#ff000000">
     <Group name="active" {FULL} alpha="255">
       <Variant mode="AMBIENT" target="alpha" value="0"/>
-      <PartImage {FULL}><Image resource="rest"/></PartImage>
-      {'' if LIGHT else anim('idle', 'play="ON_VISIBLE" delayPlay="13" repeat="TRUE" delayRepeat="7"', one(cl['idle']))}
-      {anim('wake', 'play="ON_VISIBLE"', one(cl['wake']))}
-      {anim('minute', 'play="ON_NEXT_MINUTE"', one(cl['minute']))}
-      {anim('taps', 'play="TAP"', taps)}
-      <PartImage {FULL}><Image resource="small_print"/></PartImage>
+      {ring}
+      <PartImage {FULL}><Image resource="back"/></PartImage>
+      {"".join(map(actor, cfg['actors'].values()))}
+      {fx(False)}
+      {tap}
       {"".join(draws)}
+      {"".join(f'<PartImage x="{x}" y="{y}" width="{w}" height="{h}"><Image resource="print_{k}"/></PartImage>' for k, x, y, w, h in prints)}
       {"".join(hud)}
       {clock('solid')}
-      {burst}
+      {fx(True)}
     </Group>
     <Group name="always_on" {FULL} alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="255"/>
-      <PartImage {FULL}><Image resource="aod"/></PartImage>
+      <PartImage x="{AX}" y="{AY}" width="{AW}" height="{AH}"><Image resource="aod"/></PartImage>
       {clock('line')}
     </Group>
   </Scene>
@@ -167,7 +191,7 @@ open(work + '/AndroidManifest.xml', 'w').write(f'''<?xml version="1.0" encoding=
     <property android:name="com.google.wear.watchface.format.version" android:value="1"/>
   </application>
 </manifest>''')
-apk = f'{ROOT}/out/{face}-watchface{"-light" if LIGHT else ""}.apk'; os.makedirs(ROOT + '/out', exist_ok=True)
+apk = f'{ROOT}/out/{face}-watchface.apk'; os.makedirs(ROOT + '/out', exist_ok=True)
 run = lambda *a: sp.run(a, check=True, env=ENV)
 run('aapt2', 'compile', '--dir', res, '-o', work + '/res.zip')
 run('aapt2', 'link', '-I', T + '/android-33.jar', '--manifest', work + '/AndroidManifest.xml', '-0', 'webp', '-o', work + '/raw.apk', work + '/res.zip')
@@ -181,3 +205,4 @@ run('apksigner', 'verify', '--min-sdk-version', '33', apk)
 print('built', apk, '%.1f MB' % (os.path.getsize(apk) / 1e6))
 mem = sum(im.width * im.height * 4 * getattr(im, 'n_frames', 1) for im in map(Image.open, glob.glob(res + '/drawable-nodpi/*')))
 print('all frames of all pictures in memory at once: %.0f MB' % (mem / 1e6))
+assert mem < 20e6, 'too heavy for the watch: use fewer or smaller tap frames'

@@ -1,9 +1,23 @@
 {
- "package": "com.watchfaces.deadpool", "label": "Deadpool", "versionCode": 1, "versionName": "1.0",
- "clips": {"idle": "idle", "wake": "wake", "minute": "minute", "taps": ["tap1", "tap2", "tap3"]},
+ "package": "com.watchfaces.deadpool",
+ "label": "Deadpool",
+ "versionCode": 2,
+ "versionName": "2.0",
  "seconds": {"radius": 213, "first": 0, "step": 6, "width": 3.4, "height": 11, "major": 5, "on": "#ff2a24", "off": "#3a2222"},
  "bars": [],
  "icons": [["bolt", -146, -86, "#ff5a50", 0.95], ["heart", 146, -86, "#ff5a50", 0.95], ["step", 158, -8, "#ff5a50", 0.95]],
  "labels": [["battery", -146, -35, 15, "#ffffff"], ["bpm", 146, -35, 15, "#ffffff"], ["steps", 158, 43, 15, "#ffffff"]],
- "values": [["battery", -146, -52, 25, "#ffffff"], ["heart", 146, -52, 25, "#ffffff"], ["steps", 158, 26, 25, "#ffffff"], ["weekday", -154, 2, 17, "#ff5a50"], ["daymonth", -154, 24, 25, "#ffffff"]]
+ "values": [["battery", -146, -52, 25, "#ffffff"], ["heart", 146, -52, 25, "#ffffff"], ["steps", 158, 26, 25, "#ffffff"], ["weekday", -154, 2, 17, "#ff5a50"], ["daymonth", -154, 24, 25, "#ffffff"]],
+ "loop": 12,
+ "actors": {
+  "body": {"rest": "body", "moves": {"minute": [0, -13]}, "poses": {}},
+  "head": {"rest": "front", "sway": 2.6, "pivot": [225, 205], "moves": {"minute": [0, -13]}, "poses": {"2": {"sprite": "right"}, "3": {"sprite": "right"}, "5": {"sprite": "wink"}, "7": {"sprite": "left"}, "8": {"sprite": "left"}, "10": {"sprite": "down"}, "minute": {"sprite": "wide", "from": [0, 0], "to": [0, -13]}}}},
+ "effects": {
+},
+ "tapArea": [80, 4, 370, 300],
+ "tapScale": 0.8,
+ "taps": {
+  "tap1": [2, 4, 6, 8, 10, 12, 14, 17, 20, 24, 30, 38, 74],
+  "tap2": [4, 8, 11, 14, 18, 24, 30, 36, 42, 48, 56, 67],
+  "tap3": [3, 6, 9, 12, 15, 18, 21, 24, 28, 33, 40, 50, 72]}
 }

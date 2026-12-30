@@ -313,6 +313,7 @@ stage.classList.add('on');if(!cap){wake();requestAnimationFrame(loop)}
  const layers={bg:[bg],figure:[D.root,I.root],clock:[clock],hud:[hud.m,...bars.map(b=>b.m)],aod:[aod.m],ring:[ring],beams:[beam,charge,slash,...jets],hits:[burst,shock,sp],words:Object.values(words),rubble:[rk]},all=Object.values(layers).flat();
  face.rec={size(n){R.setPixelRatio(1);R.setSize(n,n,false)},
   show(names){all.forEach(o=>o.layers.mask=0);names.forEach(n=>layers[n].forEach(o=>o.traverse(c=>c.layers.mask=1)));all.forEach(o=>{if(!names.some(n=>layers[n].includes(o)))o.traverse(c=>c.layers.mask=0)})},
+  only(objs,not=[]){all.forEach(o=>o.traverse(c=>c.layers.mask=0));objs.forEach(o=>o.traverse(c=>c.layers.mask=1));not.forEach(o=>o.traverse(c=>c.layers.mask=0))},
   shot(clear='#000',type='image/jpeg'){tx=ty=0;pose();cam.position.x+=0;R.setClearColor(clear,1);const tm=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(RT);R.clear();R.render(F,cam);R.setRenderTarget(null);R.toneMapping=tm;R.render(qs,qc);return R.domElement.toDataURL(type,.97)},
   amb(v){amb=v}}}
 
@@ -331,3 +332,12 @@ face.main=['bg','figure','beams','hits','rubble','words'];
 face.advances=()=>Object.fromEntries([...'0123456789:'].map(c=>[c,adv(c)]));
 face.glyph=(c,outline)=>{if(outline){drawAod(c);lit=litTo=0}else{lit=litTo=1;clockY=clockV=0;setTime(c,false);slots[0].x=slots[0].tx=0}};
 face.aodShot=()=>{setAod(true);lit=0;for(let i=0;i<480;i++)step(1/240);drawAod('');face.rec.show(['figure']);return face.rec.shot('#000','image/png')};
+
+/* still cut-outs the watch moves by itself */
+const frozen=(clip,time,objs,x)=>()=>{face.clips[clip].run();face.advance(time);shake=0;if(x)x();face.rec.only(typeof objs==='function'?objs():objs)};
+const wordsOn=()=>Object.values(words).filter(w=>w.visible);
+face.sprites={bg:()=>face.rec.only([bg]),d_guard:()=>face.rec.only([D.root]),i_guard:()=>face.rec.only([I.root]),
+ d_slash:frozen('tap4',.46,[D.root]),i_clang:frozen('tap4',.62,[I.root]),fx_clang:frozen('tap4',.56,()=>[burst,shock,sp]),w_clang:frozen('tap4',.7,wordsOn),
+ i_blast:frozen('tap1',1.2,[I.root]),d_zap:frozen('tap1',1.2,[D.root]),fx_zap:frozen('tap1',1.2,()=>[beam,charge,sp]),w_zap:frozen('tap1',.95,wordsOn),
+ i_punch:frozen('tap3',.80,()=>[I.root,...jets]),d_bonk:frozen('tap3',.87,[D.root]),fx_bonk:frozen('tap3',.88,()=>[burst,shock,sp]),w_bonk:frozen('tap3',.95,wordsOn),
+ i_lift:frozen('minute',.6,()=>[I.root,...jets]),d_wide:frozen('minute',.6,[D.root]),w_smash:frozen('minute',.25,wordsOn),fx_smash:frozen('burst',.22,()=>[burst,shock,sp,rk])};

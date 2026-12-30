@@ -14,6 +14,7 @@ const root=path.join(__dirname,'..'),[face,out,...jobs]=process.argv.slice(2),FP
     for(const c of'0123456789:'){face.glyph(c,false);r.show(['clock']);o['g'+(c===':'?'c':c)]=r.shot('#000','image/png');o['w'+(c===':'?'c':c)]=r.shot('#fff','image/png')}
     o.aodfig=face.aodShot();for(const c of'0123456789:'){face.glyph(c,true);r.show(['aod']);o['a'+(c===':'?'c':c)]=r.shot('#000','image/png')}o.adv=JSON.stringify(face.advances());return o});
    fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'advances.json'),s.adv);delete s.adv;for(const k in s)save('stills/'+k+'.png',s[k]);continue}
+  if(j==='sprites'){for(const n of await p.evaluate(()=>Object.keys(face.sprites))){const s=await p.evaluate(n=>{face.reset();face.sprites[n]();return{k:face.rec.shot('#000','image/png'),w:face.rec.shot('#fff','image/png')}},n);for(const c in s)save(`sprites/${n}_${c}.png`,s[c])}console.log(face,'sprites');continue}
   const [n,part='0/1']=j.split(':'),[k,m]=part.split('/').map(Number);
   const N=await p.evaluate(([n,FPS])=>{face.reset();const c=face.clips[n];window.C=c;window.N_=Math.round(c.dur*FPS);c.run();window.go=i=>{const s=i/FPS;face.rec.amb(Math.min(1,s/.4,Math.max(0,(c.dur-.5-s)/.4)));if(!c.done&&s>=c.dur-.75){c.done=1;if(!c.only)face.settle()}face.advance(1/FPS)};return N_},[n,FPS]);
   const a=Math.floor(N*k/m),z=Math.floor(N*(k+1)/m);await p.evaluate(a=>{for(let i=0;i<a;i++)go(i)},a);
