@@ -1,0 +1,3 @@
+package com.akashganga.sky;
+/** The planets on the dial against the full orbits the sky uses, every ten days for thirty years. */
+public class DialCheck{ public static void main(String[] a){ int[] p={Astro.MERCURY,Astro.VENUS,Astro.EARTH,Astro.MARS,Astro.JUPITER,Astro.SATURN}; double worst=0; for(double d=9800;d<9800+30*365;d+=10) for(int i=0;i<6;i++){ double[] o=Astro.orbit(p[i],d); double l=Math.atan2(o[1],o[0])/Astro.RAD,e=Math.abs(Math.IEEEremainder(90+Dial.NODE-l-Dial.heading(i,d),360)); worst=Math.max(worst,e); } System.out.println((worst<.5?"PASS":"FAIL")+" planets on the dial, worst error "+String.format("%.2f",worst)+" degrees"); System.exit(worst<.5?0:1); } }

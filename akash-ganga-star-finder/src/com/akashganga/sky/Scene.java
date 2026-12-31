@@ -2,28 +2,41 @@ package com.akashganga.sky;
 
 import static android.opengl.GLES30.*;
 
+import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
-/** Draws one moment: galaxy, stars, figures, land, the object that has come forward, words and the outer dial. */
+/** Draws one moment: the watch over its galaxy, or the live sky with what has come forward out of it, or the way from one to the other. */
 final class Scene {
-    final Catalog sky; final Finder finder; final Gfx gfx;
-    private int stars, lines, blank, width = 450, height = 450; private double hx = 225, hy = 225, scale = 1, time;
+    final Catalog sky; final Finder finder; final Gfx gfx; final Stage stage = new Stage(); final Dial dial; private final Dial.Now now = new Dial.Now();
+    /** Tilt of the wrist, -1 to 1; hours shown to 24 instead of 12; seconds since the screen lit up. */
+    double[] lean = {0, 0}; boolean h24 = true; double woke = 9;
+    private int stars, lines, blank, letters, starData, lineData, width = 450, height = 450; private double hx = 225, hy = 225, scale = 1, time;
     /** Year 2000 star frame to east, north, up, right now. */
     private double[] turned = {1, 0, 0, 0, 1, 0, 0, 0, 1}; private long utcNow, placed = Long.MIN_VALUE;
-    boolean fine = true; private double pace = .016, slow;
+    boolean fine = true; private double pace = .016, slow; private int spared;
     /** Words of help, shown for a few seconds in place of the direction line. */
     private String help = "", helpMore = ""; private double helpLeft, helpShow;
-    private Thing told, led; private double toldShow, ledShow, whereShow, wide; private Catalog.Figure figure; private double figureShow, lineFocus; private int lineFigure = -1;
+    private Thing told, led; private double toldShow, ledShow, whereShow; private Catalog.Figure figure; private double figureShow, lineFocus; private int lineFigure = -1;
 
-    Scene(Catalog sky, Finder finder, Gfx gfx) { this.sky = sky; this.finder = finder; this.gfx = gfx; }
+    Scene(Catalog sky, Finder finder, Gfx gfx, Catalog.Files files) throws IOException { this.sky = sky; this.finder = finder; this.gfx = gfx; dial = new Dial(gfx, files); }
 
-    void begin() {
-        gfx.begin(); warming = true; frames = 0; stars = Gfx.array(Gfx.buffer(sky.stars), 28, 3, 0, 1, 12, 3, 16); lines = Gfx.array(Gfx.buffer(sky.lines), 40, 3, 0, 3, 12, 4, 24); int[] a = new int[1]; glGenVertexArrays(1, a, 0); blank = a[0];
-    }
+    /** A second picture that uses what the first one has loaded. */
+    Scene(Scene loaded, Finder finder) { sky = loaded.sky; gfx = loaded.gfx; dial = loaded.dial; starData = loaded.starData; lineData = loaded.lineData; this.finder = finder; }
+
+    void begin() { load(); attach(); }
+
+    /** Everything that can be made on a second thread. */
+    void load() { gfx.load(); starData = Gfx.buffer(sky.stars); lineData = Gfx.buffer(sky.lines); glFinish(); }
+
+    void attach() { letters = gfx.attach(); warming = true; frames = 0; stars = Gfx.array(starData, 28, 3, 0, 1, 12, 3, 16); lines = Gfx.array(lineData, 40, 3, 0, 3, 12, 4, 24); int[] a = new int[1]; glGenVertexArrays(1, a, 0); blank = a[0]; }
+
+    /** The screen lights up with the watch on it. */
+    void wake() { stage.wake(finder); woke = 0; pace = .016; slow = 0; if (!fine && spared++ < 3) fine = true; toldShow = ledShow = whereShow = helpShow = helpLeft = tags = hintShow = 0; told = led = null; }
 
     void size(int w, int h) { width = w; height = h; scale = Math.min(w, h) / 450.0; hx = w / scale / 2; hy = h / scale / 2; gfx.scale = scale; }
 
@@ -38,12 +51,39 @@ final class Scene {
     /** Where a direction lands on the screen: x, y, and how far in front it is. */
     static double[] place(double[] m, double[] v, double k) { double[] d = Astro.apply(m, v); double f = 2 / Math.max(1 + d[2], .05) * k; return new double[]{d[0] * f, d[1] * f, d[2]}; }
 
-    void draw(double dt, long utc, double[] view, double hand, double latitude, double longitude) {
-        time += dt; watchPace(dt); double days = Astro.days(utc); utcNow = utc; turned = Astro.toWorld(days, latitude, longitude); double[] galaxy = Astro.times(Astro.TO_GALAXY, Astro.transposed(turned)); if (Math.abs(utc - placed) > 1000) { sky.update(days, latitude, longitude); placed = utc; }
-        finder.step(dt, view, hand, galaxy); double p = finder.focus == null ? 0 : finder.forward, open = Finder.ease(finder.opening);
+    /** Milliseconds on the clock on the wall. */
+    static long wall(long utc) { return utc + TimeZone.getDefault().getOffset(utc); }
+
+    /** True while something is on the move and every frame counts. */
+    boolean busy() { return stage.state != Stage.WATCH || woke < 1.2 || warming || hintShow > .01; }
+
+    private void refresh(long utc, double latitude, double longitude) { gfx.scale = scale; gfx.wordArray = letters; if (sky.by != this || Math.abs(utc - placed) > 1000) { sky.update(Astro.days(utc), latitude, longitude); placed = utc; sky.by = this; } }
+
+    /** The always-on picture. */
+    void ambient(long utc, long local, double latitude, double longitude) { refresh(utc, latitude, longitude); clear(); moment(utc, local); now.ambient = true; dial.ambient(now, hx, hy, blank); glBindVertexArray(0); }
+
+    /** The watch at any moment, standing still: its picture in the list of faces. */
+    void still(long utc, long local, double latitude, double longitude, boolean dim) {
+        if (dim) { ambient(utc, local, latitude, longitude); return; }
+        refresh(utc, latitude, longitude); clear(); moment(utc, local); now.leanX = now.leanY = 0; now.wake = 9; now.arriving = false; now.here = 1; dial.prepare(local); dial.draw(now, hx, hy, blank); gfx.flushWords(hx, hy); glBindVertexArray(0);
+    }
+
+    private void clear() { glViewport(0, 0, width, height); glDisable(GL_BLEND); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); }
+
+    private void moment(long utc, long local) {
+        now.ambient = false; now.local = local; now.days = utc / 86400000.0 - 10957.5; now.time = time; now.leanX = lean[0]; now.leanY = lean[1]; now.wake = woke; now.arriving = stage.state == Stage.ARRIVING; now.here = stage.state == Stage.WATCH ? 1 : stage.state == Stage.ARRIVING ? stage.step : 1 - stage.step;
+        Thing sun = null, moon = null; for (Thing t : sky.things) { if (t.kind == Thing.SUN) sun = t; if (t.kind == Thing.MOON) moon = t; } double[] n = Astro.eclipticToEquator(new double[]{0, 0, 1}); now.moon = Math.atan2(Astro.dot(n, Astro.cross(sun.fixed, moon.fixed)), Astro.dot(sun.fixed, moon.fixed) - Astro.dot(sun.fixed, n) * Astro.dot(moon.fixed, n));      // how far the Moon has run ahead of the Sun
+    }
+
+    void draw(double dt, long utc, double[] view, double hand, double latitude, double longitude) { draw(dt, utc, wall(utc), view, hand, latitude, longitude); }
+
+    void draw(double dt, long utc, long local, double[] view, double hand, double latitude, double longitude) {
+        time += dt; woke += dt; if (stage.state != Stage.WATCH) watchPace(dt); double days = Astro.days(utc); utcNow = utc; turned = Astro.toWorld(days, latitude, longitude); double[] galaxy = Astro.times(Astro.TO_GALAXY, Astro.transposed(turned)); refresh(utc, latitude, longitude);
+        dial.prepare(local); finder.dialTurn = dial.turn; stage.ready = !warming; stage.step(dt, finder, view, hand > 0); finder.open = stage.sky(); finder.step(dt, view, hand, galaxy); double p = finder.focus == null ? 0 : finder.forward, open = Finder.ease(finder.open); tags = toward(tags, stage.state == Stage.SKY && finder.focus == null || stage.state == Stage.LEAVING && finder.focus == null && stage.step > .5 ? 1 : 0, dt, .30);
+        glViewport(0, 0, width, height); glDisable(GL_BLEND); moment(utc, local);
+        if (stage.state == Stage.WATCH) { clear(); dial.draw(now, hx, hy, blank); hint(dt); if (warming && ++frames % 3 == 0) warm(); gfx.flushWords(hx, hy); glBindVertexArray(0); return; }
         double[] shown = finder.shown(view, galaxy), eq = Astro.times(shown, Astro.TO_GALAXY); boolean heart = finder.focus != null && finder.focus.kind == Thing.GALAXY;
-        double k = 342.5 * (1 + (heart ? .55 : .10) * p + .20 * (1 - open)), bright = open * open, still = Math.max(p, 1 - open), land = 1 - Astro.smooth(0, .45, still);
-        glViewport(0, 0, width, height); glDisable(GL_BLEND);
+        double k = 342.5 * (1 + (heart ? .55 : .10) * p + .1749 * Finder.ease(finder.glide) * (1 - p)), bright = 1, still = Math.max(p, finder.glide), land = (1 - Astro.smooth(0, .45, still)) * tags;
 
         gfx.bind(0, "galaxy.jpg"); full(gfx.sky.use().map("uMap", 0).set("uK", k).set("uGain", 1.34 * bright * (1 - .16 * p)).set("uFade", k > 420 ? 0 : .25).set("uLand", land).rows("uGalaxy", shown).rows("uWorld", view));
         glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR);
@@ -57,10 +97,23 @@ final class Scene {
         words(dt, view, eq, k, p, open);
         if (finder.focus != null) object(finder.focus, place(eq, finder.focus.fixed, k), p, view, k, shown, days);
         ring(dt, eq, k, open);
-        Calendar c = Calendar.getInstance(); c.setTimeInMillis(utc); double min = c.get(Calendar.MINUTE) + c.get(Calendar.SECOND) / 60.0 + c.get(Calendar.MILLISECOND) / 60000.0, hour = (c.get(Calendar.HOUR_OF_DAY) % 12 + min / 60) * Math.PI / 6;
         if (warming && ++frames % 3 == 0) warm();
-        full(gfx.dress.use().set("uHour", hour).set("uMinute", min * Math.PI / 30).set("uArrow", finder.arrow).set("uArrowShow", finder.arrowShow * open).set("uShow", 1).set("uTime", time).set("uGuard", 220).set("uWords", wide));
+        full(gfx.dress.use().set("uArrow", finder.arrow).set("uArrowShow", finder.arrowShow * open).set("uTime", time).set("uGuard", 220).set("uVeil", 1));
+        if (stage.dial()) { dial.draw(now, hx, hy, blank); full(gfx.dress.use().set("uArrowShow", 0).set("uGuard", 216).set("uVeil", stage.state == Stage.LEAVING ? Astro.smooth(.10, .55, stage.step) : 0)); }      // what flies past fades to black before the bezel
+        clock(local, stage.state == Stage.SKY ? 1 : stage.state == Stage.LEAVING ? Astro.smooth(.45, .95, stage.step) : 1 - Astro.smooth(.30, .62, stage.step));
         gfx.flushWords(hx, hy); glBindVertexArray(0);
+    }
+
+    private double hintShow, tags;
+
+    /** While the watch is showing: a fine gold ring closes round the Sun as a star is being found. */
+    private void hint(double dt) {
+        hintShow = toward(hintShow, finder.near != null && finder.settled > .08 ? 1 : 0, dt, .25); if (hintShow > .01) spot(gfx.aim.use().set("uSize", 24.5).set("uFill", Astro.clamp(finder.settled, 0, 1)).set("uShow", Finder.ease(hintShow)), 0, 0, 40);
+    }
+
+    /** The small time that stands in for the watch while a star is there. */
+    private void clock(long local, double show) {
+        if (show < .01) return; long h = local / 3600000 % 24, m = local / 60000 % 60; if (!h24) h = h % 12 == 0 ? 12 : h % 12; double a = Finder.ease(show); gfx.write(h + ":" + (m < 10 ? "0" : "") + m, 0, -194 - 5 * (1 - a), 24, 0, .04, 90, 0, .86f, .92f, 1f, a);
     }
 
     private boolean warming = true; private int frames;
@@ -96,8 +149,8 @@ final class Scene {
     }
 
     private void ring(double dt, double[] eq, double k, double open) {
-        Thing t = finder.near; double p = finder.focus == null ? 0 : finder.forward; double show = open * (1 - Astro.smooth(.05, .55, p)); if (show < .01) return;
-        double x = 0, y = 0, s = 25; if (t != null) { double[] at = place(eq, t.fixed, k); double w = Finder.ease(finder.ring); x = at[0] * w; y = at[1] * w; if (finder.focus != null) { x = at[0]; y = at[1]; } s = 25 - 6 * w + 95 * Finder.ease(p); }
+        Thing t = finder.near; double p = finder.focus == null ? 0 : finder.forward; double show = Math.max(tags, finder.anchor == 0 && !finder.leaving && finder.focus != null ? 1 : 0) * (1 - Astro.smooth(.05, .55, p)); if (show < .01) return;
+        double x = 0, y = 0, s = 25; if (t != null) { double[] at = place(eq, t.fixed, k); double w = Finder.ease(finder.ring); x = at[0] * w; y = at[1] * w; if (finder.focus != null) { x = at[0] * finder.anchor; y = at[1] * finder.anchor; } s = 25 - 6 * w + 95 * Finder.ease(p); }
         spot(gfx.aim.use().set("uSize", s).set("uFill", finder.focus != null ? 1 : Astro.clamp(finder.settled, 0, 1)).set("uShow", show * (t == null ? .55 : 1)), x, y, s + 22);
         if (finder.guide != null && finder.guide != t && finder.focus == null) { double[] g = place(eq, finder.guide.fixed, k); if (g[2] > .3 && Math.hypot(g[0], g[1]) < 200) spot(gfx.aim.use().set("uSize", 17 + 3 * Math.sin(time * 5)).set("uFill", 1).set("uShow", open), g[0], g[1], 44);
             double far = Math.hypot(g[0], g[1]); if (g[2] > .3 && far < 230 && far > 50) {                       // a trail of light from it to the middle: bring it here
@@ -116,7 +169,7 @@ final class Scene {
 
     private void object(Thing t, double[] from, double p, double[] view, double k, double[] shown, double days) {
         // while it starts to move it still sits at its true place, then it glides to the middle
-        double w = Astro.smooth(.02, .75, p), x = from[2] > .2 ? from[0] * (1 - w) : 0, y = (from[2] > .2 ? from[1] * (1 - w) : 0) + UP * w, size = t.size * (.05 + .95 * Math.pow(p, 1.2)), show = Astro.smooth(.02, .14, p); float[] c = tint(t); double early = 1 - Astro.smooth(0, .22, p);
+        double w = Astro.smooth(.02, .75, p), n = finder.anchor * (1 - w), x = from[2] > .2 ? from[0] * n : 0, y = (from[2] > .2 ? from[1] * n : 0) + UP * w, size = t.size * (.05 + .95 * Math.pow(p, 1.2)), show = Astro.smooth(.02, .14, p); float[] c = tint(t); double early = 1 - Astro.smooth(0, .22, p);
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR); spot(gfx.glow.use().set("uTint", c[0], c[1], c[2]).set("uSize", 9 + 30 * p).set("uTint", c[0] * early, c[1] * early, c[2] * early), x, y, 3 * (9 + 30 * p));
         if (p < .02) { glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); return; }
         double halo = t.kind == Thing.STAR || t.kind == Thing.SUN || t.kind == Thing.GALAXY ? 0 : .16; if (halo > 0) spot(gfx.glow.use().set("uTint", c[0] * halo * show, c[1] * halo * show, c[2] * halo * show).set("uSize", size * 1.9), x, y, size * 5.7);
@@ -142,7 +195,7 @@ final class Scene {
         gfx.bind(0, t.picture + ".jpg"); gfx.bind(1, "ring.png"); double[] q = moon ? new double[]{0, 0, 0, 0, 1536, 1.30} : BODY[t.planet], air = moon ? AIR[0] : AIR[t.planet]; float[] mates = new float[16];
         if (t.planet == Astro.JUPITER) { double[] m = mates(days); for (int i = 0; i < 4; i++) { double r = MATE[i][0], u = m[i]; double[] v = Astro.apply(Astro.transposed(axes), new double[]{r * Math.cos(u), r * Math.sin(u), 0}); mates[4 * i] = (float) v[0]; mates[4 * i + 1] = (float) v[1]; mates[4 * i + 2] = (float) v[2]; mates[4 * i + 3] = (float) MATE[i][1]; } }
         double reach = t.planet == Astro.SATURN ? 2.42 : t.planet == Astro.JUPITER ? 2.75 : 1.06;
-        spot(gfx.ball.use().map("uMap", 0).map("uRings", 1).set("uFine", fine ? 1 : 0).set("uR", size).set("uFlat", q[2]).set("uSpin", moon ? 0 : q[3] * finder.sinceLock + (t.planet == Astro.JUPITER ? 4.1 : 1.2)).set("uShow", show).set("uWide", q[4]).set("uMoon", moon ? 1 : 0).set("uRing", t.planet == Astro.SATURN ? 1 : 0).set("uGain", q[5]).set("uNight", moon ? .035 : t.planet < 2 ? .030 : .006).set("uSun", sun[0], sun[1], sun[2]).set("uAir", air[0], air[1], air[2]).rows("uAxes", axes).many("uMates", 4, mates).many("uMateHue", 3, MATE_HUE), x, y, size * reach);
+        spot(gfx.ball.use().map("uMap", 0).map("uRings", 1).set("uFine", fine ? 1 : 0).set("uR", size).set("uFlat", q[2]).set("uSpin", moon ? 0 : q[3] * finder.sinceLock + (t.planet == Astro.JUPITER ? 4.1 : 1.2)).set("uShow", show).set("uWide", q[4]).set("uMoon", moon ? 1 : 0).set("uRing", t.planet == Astro.SATURN ? 1 : 0).set("uGain", q[5]).set("uRich", 0).set("uNight", moon ? .035 : t.planet < 2 ? .030 : .006).set("uSun", sun[0], sun[1], sun[2]).set("uAir", air[0], air[1], air[2]).rows("uAxes", axes).many("uMates", 4, mates).many("uMateHue", 3, MATE_HUE), x, y, size * reach);
     }
 
     /** The watch's own "up", carried into the star frame and squared to the direction of the object. */
@@ -185,21 +238,20 @@ final class Scene {
         Thing f = finder.focus; if (f != null && !finder.leaving && toldShow <= .01 && told != f) { told = f; aboutNow = about(f, utcNow, 0); aboutShow = 1; } boolean telling = f != null && told == f && !finder.leaving && p > .45; toldShow = toward(toldShow, telling ? 1 : 0, dt, telling ? .55 : .28);
         Thing g = finder.guide; if (g != led && ledShow <= .01) led = g; ledShow = toward(ledShow, g != null && g == led && f == null ? 1 : 0, dt, .25);
         if (helpLeft > 0) helpLeft -= dt; boolean helping = helpLeft > 0 && f == null && g == null; helpShow = toward(helpShow, helping ? 1 : 0, dt, .4);
-        boolean free = f == null && g == null && !helping && finder.opening >= 1; whereShow = toward(whereShow, free && toldShow < .01 && ledShow < .01 && helpShow < .01 ? 1 : 0, dt, .3);
+        boolean free = f == null && g == null && !helping && stage.state == Stage.SKY; whereShow = toward(whereShow, free && toldShow < .01 && ledShow < .01 && helpShow < .01 ? 1 : 0, dt, .3);
         double dark = Math.max(toldShow, Math.max(ledShow, Math.max(helpShow, whereShow * .75))) * open; if (dark > .01) full(gfx.shade.use().set("uShow", dark));
-        wide = 0;
         if (toldShow > .01 && told != null) {
             String[] n = about(told, utcNow, finder.sinceLock); if (!n[1].equals(aboutNow[1])) { aboutShow = toward(aboutShow, 0, dt, .3); if (aboutShow <= 0) aboutNow = n; } else aboutShow = toward(aboutShow, 1, dt, .3);
-            double a = Finder.ease(toldShow), rise = 7 * (1 - a); wide = a * Math.min(138, gfx.width(n[0], 22, 1, .01f) / 2); gfx.write(told.name.toUpperCase(Locale.ENGLISH), 0, -101 - rise, 34, 0, .13, 290, 0, .93f, .96f, 1f, a); gfx.write(n[0], 0, -128 - rise, 22, 1, .01, 276, 0, .68f, .81f, 1f, a); gfx.write(aboutNow[1], 0, -154 - rise, 22, 1, .01, 236, 0, 1f, .82f, .53f, a * aboutShow);
+            double a = Finder.ease(toldShow), rise = 7 * (1 - a); gfx.write(told.name.toUpperCase(Locale.ENGLISH), 0, -101 - rise, 34, 0, .13, 290, 0, .93f, .96f, 1f, a); gfx.write(n[0], 0, -128 - rise, 22, 1, .01, 276, 0, .68f, .81f, 1f, a); gfx.write(aboutNow[1], 0, -154 - rise, 22, 1, .01, 236, 0, 1f, .82f, .53f, a * aboutShow);
         }
-        if (ledShow > .01 && led != null) { double a = Finder.ease(ledShow); wide = Math.max(wide, a * 118); gfx.write(led.name.toUpperCase(Locale.ENGLISH), 0, -101, 31, 0, .13, 290, 0, .93f, .96f, 1f, a); String in = led.kind == Thing.GALAXY ? "Heart of Akash Ganga" : led.indian; gfx.write(in, 0, -127, 21, 1, .01, 280, 0, .68f, .81f, 1f, a); gfx.write(Finder.where(led.now), 0, -153, 22, 1, .01, 240, 0, 1f, .82f, .53f, a); }
+        if (ledShow > .01 && led != null) { double a = Finder.ease(ledShow); gfx.write(led.name.toUpperCase(Locale.ENGLISH), 0, -101, 31, 0, .13, 290, 0, .93f, .96f, 1f, a); String in = led.kind == Thing.GALAXY ? "Heart of Akash Ganga" : led.indian; gfx.write(in, 0, -127, 21, 1, .01, 280, 0, .68f, .81f, 1f, a); gfx.write(Finder.where(led.now), 0, -153, 22, 1, .01, 240, 0, 1f, .82f, .53f, a); }
         if (helpShow > .01) { double a = Finder.ease(helpShow); gfx.write(help, 0, -114, 25, 0, .01, 300, 0, .93f, .96f, 1f, a); gfx.write(helpMore, 0, -142, 21, 1, .01, 264, 0, 1f, .82f, .53f, a); }
         // which figure of the sky the watch is looking at, and in what direction
         Catalog.Figure best = null; double least = 17; double[] ahead = Astro.apply(Astro.transposed(turned), new double[]{view[6], view[7], view[8]}); for (int i = 0; i < sky.figures.size(); i++) { Catalog.Figure c = sky.figures.get(i); double d = Finder.apart(ahead, c.middle) - (c == figure ? 2 : 0); if (d < least) { least = d; best = c; } }
         if (best != figure) { figureShow = toward(figureShow, 0, dt, .25); if (figureShow <= 0) figure = best; } else figureShow = toward(figureShow, 1, dt, .25);
         if (whereShow > .01) { double a = Finder.ease(whereShow); if (figure != null) gfx.write(figure.name + (figure.indian.length() > 0 ? "  ·  " + figure.indian : ""), 0, -122, 25, 0, .02, 290, 0, .86f, .92f, 1f, a * figureShow); gfx.write(Finder.where(new double[]{view[6], view[7], view[8]}), 0, -149, 21, 1, .01, 244, 0, 1f, .82f, .53f, a * .92); }
         // names beside the few brightest things in view
-        double names = open * (1 - Astro.smooth(0, .3, p)); if (names > .01) { List<double[]> taken = new ArrayList<double[]>(); for (int i = sky.things.size() - 1, k0 = 0; k0 < sky.things.size(); k0++, i--) { Thing t = sky.things.get(k0 < 9 ? i : k0 - 9); if (t.kind == Thing.STAR && t.magnitude > 1.45 || t.now[2] < .03 || t.planet > 5 || t == finder.guide || t == finder.near) continue; double[] at = place(eq, t.fixed, k); double r = Math.hypot(at[0], at[1]); if (at[2] < .4 || r > 172 || at[1] < -50) continue; String s = t.kind == Thing.GALAXY ? "Heart of the galaxy" : t.name; double half = gfx.width(s, 18, 1, .03f) / 2 + 4, y = at[1] - 31; if (!free(taken, at[0], y, half)) { y = at[1] + 20; if (!free(taken, at[0], y, half)) continue; } taken.add(new double[]{at[0], y, half}); taken.add(new double[]{at[0], at[1] - 6, 9}); gfx.write(s, at[0], y, 18, 1, .03, 150, 0, .80f, .88f, 1f, names * .85 * (1 - Astro.smooth(135, 170, r))); } }
+        double names = tags * (1 - Astro.smooth(0, .3, p)); if (names > .01) { List<double[]> taken = new ArrayList<double[]>(); for (int i = sky.things.size() - 1, k0 = 0; k0 < sky.things.size(); k0++, i--) { Thing t = sky.things.get(k0 < 9 ? i : k0 - 9); if (t.kind == Thing.STAR && t.magnitude > 1.45 || t.now[2] < .03 || t.planet > 5 || t == finder.guide || t == finder.near) continue; double[] at = place(eq, t.fixed, k); double r = Math.hypot(at[0], at[1]); if (at[2] < .4 || r > 172 || at[1] < -50) continue; String s = t.kind == Thing.GALAXY ? "Heart of the galaxy" : t.name; double half = gfx.width(s, 18, 1, .03f) / 2 + 4, y = at[1] - 31; if (!free(taken, at[0], y, half)) { y = at[1] + 20; if (!free(taken, at[0], y, half)) continue; } taken.add(new double[]{at[0], y, half}); taken.add(new double[]{at[0], at[1] - 6, 9}); gfx.write(s, at[0], y, 18, 1, .03, 150, 0, .80f, .88f, 1f, names * .85 * (1 - Astro.smooth(135, 170, r))); } }
     }
 
     /** Whether a name fits here without touching another one. */

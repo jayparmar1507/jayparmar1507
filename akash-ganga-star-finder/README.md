@@ -1,16 +1,37 @@
-# Akash Ganga Sky
+# Akash Ganga Live
 
-A star finder for the Samsung Galaxy Watch 5 (44 mm, 450 x 450). Point the watch anywhere and it shows the sky exactly above its glass. Hold it still on a star or planet and that object steps forward out of the galaxy with its name, its Indian name, its distance, and when its light set out.
+A watch face and star finder in one, for the Samsung Galaxy Watch 5 (44 mm, 450 x 450). The Akash Ganga watch stands over the Milky Way with its planets, comet and hands. When the watch is held still under a star or planet, the watch fades away and that object steps forward with its name, its Indian name, its distance, and when its light set out, while small digits at the bottom keep the time. After a while the watch comes back.
 
-It opens from the "Akash Ganga" watch face with one tap, and also from the app list. It needs Wear OS 3 (Android 11) or later.
+The same show is in the APK twice:
+
+| | Opens as |
+| --- | --- |
+| Akash Ganga Live | A watch face, in the watch's list of faces |
+| Akash Ganga Sky | An app, from the app list or with one tap on the older "Akash Ganga" face |
+
+It needs Wear OS 3 (Android 11) or later. The live face runs its own code, because faces made in Google's Watch Face Format cannot read the compass. Watches that were first sold with Wear OS 5 or later refuse such faces; there the app still works.
+
+## How the show runs
+
+| Moment | About |
+| --- | --- |
+| The wrist comes up: the watch is there at once, a ring of light runs out from the Sun | 1 s |
+| It looks quietly for what is above the glass; a gold ring closes round the Sun when it has found something | 2 to 3 s |
+| The watch flies apart and fades, the object grows out of the Sun, the small time appears | 1.3 s |
+| The object stays | 8 s, 11 s in the app |
+| It sinks back, the Sun lights up, a ring of light uncovers the dial, the planets spiral out to their places and the hands swing round to the time | 2.5 s |
+
+After that the watch stays until it is pointed somewhere else. Touch it to open the sky straight away; touch again, or turn the bezel in the app, to be led to the next thing. The numbers are at the top of `Stage.java`.
+
+The always-on display is a dim, still version of the dial, drawn once a minute with the compass off.
 
 ## What it does
 
 - Real sky for the watch's own place and time: 5,044 stars, 26,000 faint ones along the Milky Way, 88 constellations, Sun, Moon and planets
 - 239 things can step forward: 229 named stars, the planets, the Moon in its true phase and tilt, the Sun, and Sagittarius A*, the black hole at the heart of the galaxy
-- Tap, or turn the bezel, to be guided to the next bright thing that is up now
+- Mercury to Saturn stand on the dial at their true places round the Sun, and the Moon at its true place round the Earth
 - Works in daylight and under cloud, because it calculates the sky; it does not use a camera
-- Place from GPS, with the time zone as a first guess. Nothing is sent anywhere; the app has no internet permission
+- Place from GPS, with the time zone as a first guess. Nothing is sent anywhere; it has no internet permission
 - Edges fade to pure black, so the picture blends with the watch's bezel
 
 ## How to hold it
@@ -39,14 +60,19 @@ It switches by itself.
 | `src/.../Pointing.java` | Which way the watch points |
 | `src/.../Place.java` | Where the watch is |
 | `src/.../Finder.java` | What the watch is aimed at, stepping forward, guiding |
-| `src/.../Scene.java`, `Gfx.java`, `Shaders.java` | Drawing |
-| `assets/` | Maps and tables, made by `tools/make_data.py` |
-| `tools/build.sh` | Builds and signs the APK |
-| `test/` | Runs the app's own code and shaders on a computer |
+| `src/.../Stage.java` | When the watch leaves and when it comes back |
+| `src/.../Dial.java` | The watch itself, and how it flies apart and gathers again |
+| `src/.../LiveFace.java`, `MainActivity.java` | The show as a watch face, and as an app |
+| `src/.../Scene.java`, `Gfx.java`, `Shaders.java`, `Album.java` | Drawing |
+| `assets/` | Maps and tables, made by `tools/make_data.py`; the dial's by `tools/make_dial.py` from the `akash-ganga-watchface` project |
+| `tools/get_libs.py` | Fetches the AndroidX and Kotlin libraries and the shrinker |
+| `tools/build.sh` | Builds, shrinks and signs the APK |
+| `test/` | Runs the show's own code and shaders on a computer. `test/android` holds Robolectric tests that put the shrunk face through the watch face library |
 
 ## Build
 
+    python3 tools/get_libs.py "$PWD/libs"
     mkdir -p work
-    FRAMEWORK=android.jar KEYSTORE=release.jks KS_PASS=... tools/build.sh "$PWD/work" "$PWD/Akash_Ganga_Star_Finder.apk"
+    FRAMEWORK=android.jar LIBS=libs KEYSTORE=release.jks KS_PASS=... tools/build.sh "$PWD/work" "$PWD/Akash_Ganga_Live.apk"
 
 Credits and licences are in `licenses/`.

@@ -22,6 +22,8 @@ final class Catalog {
     final List<Figure> figures = new ArrayList<Figure>();
     final List<String[]> places = new ArrayList<String[]>();
     Thing moon, sun, heart;
+    /** Which picture last moved the planets: the face on the wrist and its picture in the list may stand at different times. */
+    Object by;
     final Thing[] planets = new Thing[8];
 
     Catalog(Files files) throws IOException {

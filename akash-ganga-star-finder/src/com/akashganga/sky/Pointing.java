@@ -42,7 +42,7 @@ final class Pointing implements SensorEventListener {
         if (e.values.length > 4 && e.values[4] > 0) doubt = e.values[4] / Astro.RAD; SensorManager.getRotationMatrixFromVector(matrix, v); accept(matrix);
     }
 
-    synchronized void accept(float[] m) { axis(right, m, 0); axis(top, m, 1); axis(out, m, 2); heard = true; }
+    synchronized void accept(float[] m) { if (!heard) { held = null; calm = null; } axis(right, m, 0); axis(top, m, 1); axis(out, m, 2); heard = true; }
 
     private void axis(double[] o, float[] m, int i) { double x = m[i], y = m[3 + i]; o[0] = x * north + y * east; o[1] = y * north - x * east; o[2] = m[6 + i]; }
 
@@ -61,8 +61,16 @@ final class Pointing implements SensorEventListener {
         double[] x = right, y = top; if (turned == Surface.ROTATION_180) { x = minus(right); y = minus(top); } else if (turned == Surface.ROTATION_90) { x = top; y = minus(right); } else if (turned == Surface.ROTATION_270) { x = minus(top); y = right; }
         boolean was = above; if (above && out[2] < -.14) above = false; else if (!above && out[2] > .14) above = true; if (was != above) swap = .7;
         double[] f = above ? out : minus(out), r = above ? minus(x) : x, goal = Astro.rotation(new double[]{r[0], r[1], r[2], y[0], y[1], y[2], f[0], f[1], f[2]});
-        if (held == null) held = goal; else { double far = Astro.between(held, goal), rate = 5 + Math.min(far * 1.6, 17); if (swap > 0) { swap -= dt; rate = Math.min(rate, 7); } held = Astro.mix(held, goal, 1 - Math.exp(-dt * rate)); }
+        if (held == null || !heard) held = goal; else { double far = Astro.between(held, goal), rate = 5 + Math.min(far * 1.6, 17); if (swap > 0) { swap -= dt; rate = Math.min(rate, 7); } held = Astro.mix(held, goal, 1 - Math.exp(-dt * rate)); }
         return Astro.view(held);
+    }
+
+    private double[] calm; private double leanX, leanY;
+
+    /** How the wrist has just tilted, -1 to 1 to the right and up, settling back to nothing: moves the layers of the dial against each other. */
+    synchronized double[] lean(double dt) {
+        if (!heard) return new double[]{0, 0}; if (calm == null) calm = out.clone(); double k = 1 - Math.exp(-dt / 2.4), s = turned == Surface.ROTATION_180 ? -1 : 1; for (int i = 0; i < 3; i++) calm[i] += (out[i] - calm[i]) * k;
+        double[] d = {out[0] - calm[0], out[1] - calm[1], out[2] - calm[2]}; double q = 1 - Math.exp(-dt * 11); leanX += (Astro.clamp(-2.2 * s * Astro.dot(d, right), -1, 1) - leanX) * q; leanY += (Astro.clamp(-2.2 * s * Astro.dot(d, top), -1, 1) - leanY) * q; return new double[]{leanX, leanY};
     }
 
     private static double[] minus(double[] a) { return new double[]{-a[0], -a[1], -a[2]}; }

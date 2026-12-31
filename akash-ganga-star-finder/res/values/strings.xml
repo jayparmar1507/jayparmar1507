@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Akash Ganga Sky</string>
-    <string name="about_picture">The sky in the direction the watch points. Tap to be guided to the next star or planet.</string>
+    <string name="face_name">Akash Ganga Live</string>
+    <string name="about_picture">A watch over the Milky Way. Touch it to open the sky above the watch, and touch again to be led to the next star or planet.</string>
 </resources>

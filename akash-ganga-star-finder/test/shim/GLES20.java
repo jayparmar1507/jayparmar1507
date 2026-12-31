@@ -1,5 +1,6 @@
 package android.opengl; public class GLES20{
 public static void glUseProgram(int a){org.lwjgl.opengles.GLES30.glUseProgram(a);}
+public static void glUniform4f(int a,float b,float c,float d,float e){org.lwjgl.opengles.GLES30.glUniform4f(a,b,c,d,e);} public static void glUniform1fv(int l,int n,float[] v,int o){org.lwjgl.opengles.GLES30.glUniform1fv(l,v);} public static void glClearColor(float a,float b,float c,float d){org.lwjgl.opengles.GLES30.glClearColor(a,b,c,d);} public static void glClear(int a){org.lwjgl.opengles.GLES30.glClear(a);} public static void glFinish(){org.lwjgl.opengles.GLES30.glFinish();} public static final int GL_COLOR_BUFFER_BIT=0x4000;
 public static void glUniform1f(int a,float b){org.lwjgl.opengles.GLES30.glUniform1f(a,b);}
 public static void glUniform1i(int a,int b){org.lwjgl.opengles.GLES30.glUniform1i(a,b);}
 public static void glUniform2f(int a,float b,float c){org.lwjgl.opengles.GLES30.glUniform2f(a,b,c);}

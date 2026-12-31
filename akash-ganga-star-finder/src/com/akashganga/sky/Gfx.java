@@ -13,6 +13,8 @@ final class Gfx {
     interface Pictures { void upload(String file) throws IOException; boolean ready(String file); }
 
     static final String[] ALL = {"galaxy.jpg", "letters.png", "land.png", "ring.png", "moon.jpg", "jupiter.jpg", "saturn.jpg", "mars.jpg", "venus.jpg", "mercury.jpg", "uranus.jpg", "neptune.jpg"};
+    /** What the dial and the first look at the sky need before anything moves; the rest follows a little later. */
+    static final String[] FIRST = {"galaxy.jpg", "letters.png", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
 
     static final class Program {
         final int id; private final Map<String, Integer> at = new HashMap<String, Integer>();
@@ -22,6 +24,8 @@ final class Gfx {
         Program set(String n, double v) { glUniform1f(of(n), (float) v); return this; }
         Program set(String n, double x, double y) { glUniform2f(of(n), (float) x, (float) y); return this; }
         Program set(String n, double x, double y, double z) { glUniform3f(of(n), (float) x, (float) y, (float) z); return this; }
+        Program set(String n, double x, double y, double z, double w) { glUniform4f(of(n), (float) x, (float) y, (float) z, (float) w); return this; }
+        Program floats(String n, float[] v) { glUniform1fv(of(n), v.length, v, 0); return this; }
         Program rows(String n, double[] m) { float[] f = new float[9]; for (int i = 0; i < 9; i++) f[i] = (float) m[i]; glUniformMatrix3fv(of(n), 1, true, f, 0); return this; }
         Program many(String n, int size, float[] v) { if (size == 3) glUniform3fv(of(n), v.length / 3, v, 0); else glUniform4fv(of(n), v.length / 4, v, 0); return this; }
         Program map(String n, int unit) { glUniform1i(of(n), unit); return this; }
@@ -33,10 +37,12 @@ final class Gfx {
     private final Map<String, Integer> maps = new HashMap<String, Integer>();
     private final Letter[][] letters = new Letter[2][8230];
     private final ByteBuffer words = ByteBuffer.allocateDirect(700 * 6 * 36).order(ByteOrder.nativeOrder());
-    private int wordArray, wordBuffer, wordCount;
+    private int wordBuffer, wordCount;
+    /** Belongs to the picture being drawn now, like the scale. */
+    int wordArray;
     /** Real pixels for each unit of the 450-wide drawing. */
     double scale = 1;
-    Program sky, land, star, line, sun, ball, hole, glow, aim, shade, dress, text;
+    Program sky, land, star, line, sun, ball, hole, glow, aim, shade, dress, text, pic, frame, orbit, wake;
 
     Gfx(Pictures pictures, Catalog.Files files) throws IOException {
         this.pictures = pictures;
@@ -46,15 +52,18 @@ final class Gfx {
         }
     }
 
-    /** Called whenever the watch hands out a fresh drawing surface; everything on the chip has to be made again. */
-    void begin() {
+    /** Programs and data. Called for a fresh drawing context; may run on another thread that shares its memory. */
+    void load() {
         maps.clear();
         sky = program(Shaders.FULL_V, Shaders.SKY_F); land = program(Shaders.FULL_V, Shaders.LAND_F); star = program(Shaders.STAR_V, Shaders.STAR_F); line = program(Shaders.LINE_V, Shaders.LINE_F);
         sun = program(Shaders.SPOT_V, Shaders.SUN_F); ball = program(Shaders.SPOT_V, Shaders.BALL_F); hole = program(Shaders.SPOT_V, Shaders.HOLE_F); glow = program(Shaders.SPOT_V, Shaders.GLOW_F); aim = program(Shaders.SPOT_V, Shaders.AIM_F);
         shade = program(Shaders.FULL_V, Shaders.SHADE_F); dress = program(Shaders.FULL_V, Shaders.DRESS_F); text = program(Shaders.TEXT_V, Shaders.TEXT_F);
-        int[] b = new int[1]; glGenBuffers(1, b, 0); wordBuffer = b[0]; wordArray = array(wordBuffer, 36, 4, 0, 4, 16, 1, 32);
-        glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE);
+        pic = program(Shaders.PIC_V, Shaders.PIC_F); frame = program(Shaders.PIC_V, Shaders.FRAME_F); orbit = program(Shaders.SPOT_V, Shaders.ORBIT_F); wake = program(Shaders.SPOT_V, Shaders.WAKE_F);
+        int[] b = new int[1]; glGenBuffers(1, b, 0); wordBuffer = b[0]; for (String f : Dial.SHEETS) bind(0, f); for (String f : FIRST) bind(0, f);
     }
+
+    /** The part that belongs to the thread that draws. */
+    int attach() { glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); return array(wordBuffer, 36, 4, 0, 4, 16, 1, 32); }
 
     static int buffer(ByteBuffer data) {
         int[] b = new int[1]; glGenBuffers(1, b, 0); glBindBuffer(GL_ARRAY_BUFFER, b[0]); data.position(0); glBufferData(GL_ARRAY_BUFFER, data.limit(), data, GL_STATIC_DRAW); return b[0];
@@ -86,11 +95,11 @@ final class Gfx {
     void bind(int unit, String file) {
         glActiveTexture(GL_TEXTURE0 + unit); Integer id = maps.get(file);
         if (id == null) {
-            int[] t = new int[1]; glGenTextures(1, t, 0); id = t[0]; maps.put(file, id); glBindTexture(GL_TEXTURE_2D, id); boolean flat = file.startsWith("letters") || file.startsWith("ring");
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, file.startsWith("letters") ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            int[] t = new int[1]; glGenTextures(1, t, 0); id = t[0]; maps.put(file, id); glBindTexture(GL_TEXTURE_2D, id); boolean plain = file.startsWith("letters") || file.startsWith("dial"), flat = plain || file.startsWith("ring");
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, plain ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flat ? GL_CLAMP_TO_EDGE : GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             try { pictures.upload(file); } catch (IOException e) { throw new IllegalStateException(file, e); }
-            if (!file.startsWith("letters")) glGenerateMipmap(GL_TEXTURE_2D);
+            if (!plain) glGenerateMipmap(GL_TEXTURE_2D);
         } else glBindTexture(GL_TEXTURE_2D, id);
     }
 

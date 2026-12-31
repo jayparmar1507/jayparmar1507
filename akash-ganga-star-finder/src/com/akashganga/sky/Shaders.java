@@ -75,12 +75,12 @@ final class Shaders {
 
     /** Planets and the Moon: a real map on a slightly flattened globe, true sunlight, and Saturn's rings with their shadows. */
     static final String BALL_F = HEAD + FILM + NOISE
-        + "in vec2 p; out vec4 o; uniform float uFine,uR,uFlat,uSpin,uShow,uWide,uMoon,uRing,uGain,uNight; uniform mat3 uAxes; uniform vec3 uSun,uAir; uniform vec4 uMates[4]; uniform vec3 uMateHue[4]; uniform sampler2D uMap,uRings;\n"
+        + "in vec2 p; out vec4 o; uniform float uFine,uR,uFlat,uSpin,uShow,uWide,uMoon,uRing,uGain,uNight,uRich; uniform mat3 uAxes; uniform vec3 uSun,uAir; uniform vec4 uMates[4]; uniform vec3 uMateHue[4]; uniform sampler2D uMap,uRings;\n"
         + "vec4 ring(vec2 q,float soft){ float r=(length(q)-1.1)/1.2495; if(r<0.||r>1.) return vec4(0.); vec4 c=textureLod(uRings,vec2(r,.5),max(log2(819./uR)-.6+soft,0.)); return vec4(pow(c.rgb,vec3(2.2)),c.a); }\n"
         + "float hit(vec3 a,vec3 d,float e){ vec3 k=vec3(1.,1.,e); a*=k; d*=k; float A=dot(d,d),b=dot(a,d),q=b*b-A*(dot(a,a)-1.); return q>0.?(-b-sqrt(q))/A:1e6; }\n"
         + "vec4 shoot(vec2 q){ vec3 O=uAxes*vec3(q,0.),D=uAxes*vec3(0.,0.,-1.),L=uAxes*uSun; float e=1./(1.-uFlat); vec3 k=vec3(1.,1.,e); vec3 a=O*k,d=D*k; float A=dot(d,d),b=dot(a,d),m2=dot(a,a)-b*b/A; float cov=clamp((1.-sqrt(max(m2,0.)))*uR+.5,0.,1.); vec3 c=vec3(0.); float al=0.,t=1e6;\n"
         + "  if(cov>0.){ t=(-b-sqrt(max(b*b-A*(dot(a,a)-1.),0.)))/A; vec3 P=O+t*D,U=normalize(P*k),N=normalize(P*k*k); float mu=max(dot(N,-D),0.),mu0=dot(N,L); vec2 uv=vec2(.5+(atan(U.y,U.x)+uSpin)*.15915494,.5-asin(clamp(U.z,-1.,1.))*.31830989); float lod=max(log2(uWide/(6.2832*uR))-.40-.35*log2(max(mu,.08)),0.); vec3 T=textureLod(uMap,uv,lod).rgb;\n"
-        + "    T=pow(T,vec3(2.3)); float sh=1.;\n"
+        + "    T=pow(T,vec3(2.3)); T=max(mix(vec3(dot(T,vec3(.3,.6,.1))),T,1.+uRich),0.); float sh=1.;\n"
         + "    if(uMoon>.5){ vec2 s=vec2(1.6/(uWide*.5),0.); float hx=textureLod(uMap,uv+s,lod).g-textureLod(uMap,uv-s,lod).g,hy=textureLod(uMap,uv+s.yx*2.,lod).g-textureLod(uMap,uv-s.yx*2.,lod).g; vec3 E=normalize(vec3(-U.y,U.x,1e-4)),V=cross(U,E); float m3=dot(normalize(N-(E*hx-V*hy)*1.5),L); float g=max(m3,0.)*smoothstep(-.02,.10,mu0); g=g/(g+mu*.55+.08)*1.30; float lu=dot(T,vec3(.3,.6,.1)); T=mix(vec3(lu),T,1.25); T=T*1.35*g+T*uNight*vec3(.55,.75,1.15); }\n"
         + "    else { if(uRing>.5&&mu0>0.&&abs(L.z)>1e-3){ float w=-P.z/L.z; if(w>0.) sh=1.-.93*ring((P+w*L).xy,2.4).a; } for(int i=0;i<4;i++) if(uMates[i].w>0.){ vec3 B=uAxes*uMates[i].xyz-P; float w=dot(B,L); if(w>0.) sh*=.04+.96*smoothstep(.72,1.2,sqrt(max(dot(B,B)-w*w,0.))/uMates[i].w); }\n"
         + "      T=T*(pow(max(mu0+.02,0.)/1.02,.92)*pow(mu,.42)*sh*1.12+uNight); T+=uAir*pow(max(1.-mu,0.),3.)*max(mu0+.15,0.); }\n"
@@ -109,17 +109,31 @@ final class Shaders {
     /** Darkens the picture where words stand. */
     static final String SHADE_F = HEAD + "in vec2 p; out vec4 o; uniform float uShow; void main(){ o=vec4(0.,0.,0.,uShow*.80*exp(-pow(abs((p.y+122.)/54.),3.)-pow(abs(p.x)/175.,4.))); }\n";
 
-    /** The outer dial: picture fading to pure black, hour marks, two small hands and the guide arrow. */
+    /** The picture fading to pure black towards the bezel, and the guide arrow. */
     static final String DRESS_F = HEAD
-        + "in vec2 p; out vec4 o; uniform float uWords,uHour,uMinute,uArrow,uArrowShow,uShow,uTime,uGuard;\n"
-        + "float bar(float x,float y,float w,float a,float b){ return clamp(w-abs(x)+.5,0.,1.)*clamp(y-a+.5,0.,1.)*clamp(b-y+.5,0.,1.); }\n"
-        + "vec2 turn(float a){ float c=cos(a),s=sin(a); return vec2(p.x*c-p.y*s,p.x*s+p.y*c); }\n"
-        + "void main(){ float r=length(p); if(r<118.&&uShow>.999){ o=vec4(0.); return; } float k=smoothstep(136.,207.,r); k=1.-(1.-k*k)*uShow; vec3 c=vec3(0.); float a=k; float an=atan(p.x,p.y); vec3 lume=vec3(.60,.76,1.);\n"
-        + "  float s=floor(an/.52359878+.5); vec2 q=turn(s*.52359878); float m; if(abs(s)<.5) m=max(bar(q.x-4.,q.y,1.9,193.,213.),bar(q.x+4.,q.y,1.9,193.,213.)); else m=bar(q.x,q.y,1.7,197.,212.); float s5=floor(an/.10471976+.5); vec2 q5=turn(s5*.10471976); float mn=bar(q5.x,q5.y,.45,206.,211.)*.42; float hue=.80+.20*smoothstep(193.,213.,q.y); m=max(m*.88,mn); c=mix(c,lume*hue,m); a=max(a,m);\n"
-        + "  float clear=1.-.88*(1.-smoothstep(uWords,uWords+16.,abs(p.x)))*(1.-smoothstep(-98.,-86.,p.y))*smoothstep(-178.,-164.,p.y)*step(1.,uWords); vec2 h=turn(uHour); float w=3.0+5.6*smoothstep(172.,192.,h.y); float t=clamp(w*clamp((h.y-168.)/22.,0.,1.)*clamp((207.-h.y)/14.,0.,1.)-abs(h.x)+.5,0.,1.)*smoothstep(169.,172.,h.y)*(1.-smoothstep(205.,207.,h.y)); t*=clear; vec3 hc=h.x<0.?vec3(.90,.95,1.):vec3(.45,.60,.86); c=mix(c,hc,t); a=max(a,t);\n"
-        + "  h=turn(uMinute); t=clamp(4.3*clamp((h.y-164.)/32.,0.,1.)*clamp((214.-h.y)/14.,0.,1.)-abs(h.x)+.5,0.,1.)*smoothstep(165.,169.,h.y)*(1.-smoothstep(211.,214.,h.y)); t*=clear; hc=h.x<0.?vec3(1.):vec3(.60,.72,.94); c=mix(c,hc,t); a=max(a,t);\n"
-        + "  if(uArrowShow>.003){ vec2 g=turn(uArrow); for(int i=0;i<3;i++){ float y=g.y-(150.+9.*float(i)); float e=abs(g.x)*.62+y; float w2=clamp(1.5-abs(e)+.5,0.,1.)*step(abs(g.x),15.-3.*float(i)); float pu=.35+.65*pow(.5+.5*sin(uTime*5.-float(i)*1.1),2.); float z=w2*pu*uArrowShow; c=mix(c,vec3(1.,.82,.52),z); a=max(a,z); } }\n"
+        + "in vec2 p; out vec4 o; uniform float uArrow,uArrowShow,uTime,uGuard,uVeil;\n"
+        + "void main(){ float r=length(p); if(r<118.){ o=vec4(0.); return; } float k=smoothstep(136.,207.,r); k*=k*uVeil; vec3 c=vec3(0.); float a=k;\n"
+        + "  if(uArrowShow>.003){ float h=cos(uArrow),s=sin(uArrow); vec2 g=vec2(p.x*h-p.y*s,p.x*s+p.y*h); for(int i=0;i<3;i++){ float y=g.y-(150.+9.*float(i)); float e=abs(g.x)*.62+y; float w2=clamp(1.5-abs(e)+.5,0.,1.)*step(abs(g.x),15.-3.*float(i)); float pu=.35+.65*pow(.5+.5*sin(uTime*5.-float(i)*1.1),2.); float z=w2*pu*uArrowShow; c=mix(c,vec3(1.,.82,.52),z); a=max(a,z); } }\n"
         + "  float black=1.-smoothstep(213.,uGuard,r); c*=black; a=max(a,1.-black); o=vec4(c,a); }\n";
+
+    /** One picture of the dial: placed, turned clockwise and sized. Inside a growing circle of light when the watch comes back. */
+    static final String PIC_V = HEAD + "uniform vec2 uHalf,uAt,uBox,uTurn; uniform vec4 uCut; out vec2 u,p; void main(){ int i=gl_VertexID; vec2 q=vec2(i==1||i==2||i==4?1.:-1.,i==2||i==4||i==5?1.:-1.),b=q*uBox; p=uAt+vec2(b.x*uTurn.x+b.y*uTurn.y,b.y*uTurn.x-b.x*uTurn.y); u=mix(uCut.xy,uCut.zw,vec2(q.x*.5+.5,.5-q.y*.5)); gl_Position=vec4(p/uHalf,0.,1.); }\n";
+    static final String IRIS = "uniform float uIris; vec4 iris(vec4 c,vec2 p){ if(uIris>900.) return c; float d=length(p)-uIris; c*=1.-smoothstep(-12.,3.,d); c.rgb*=1.+1.5*exp(-d*d/420.); return c; }\n";
+    static final String PIC_F = HEAD + IRIS + "in vec2 u,p; out vec4 o; uniform sampler2D uMap; uniform float uAlpha; void main(){ o=iris(texture(uMap,u)*uAlpha,p); }\n";
+
+    /** Hour marks, orbits, zodiac and minute track, with a light that travels round them. */
+    static final String FRAME_F = HEAD + IRIS
+        + "in vec2 u,p; out vec4 o; uniform sampler2D uMap,uLit,uWedge; uniform float uAlpha; uniform vec2 uLight; void main(){ vec2 q=u-.5; q=vec2(q.x*uLight.x+q.y*uLight.y,q.y*uLight.x-q.x*uLight.y)+.5; vec4 a=texture(uMap,u),b=texture(uLit,u)*texture(uWedge,q).a; o=iris((b+a*(1.-b.a))*uAlpha,p); }\n";
+
+    /** The light every planet leaves on its orbit, and a quick spark running along each. */
+    static final String ORBIT_F = HEAD
+        + "in vec2 p; out vec4 o; uniform float uRad[6],uOn[6],uSpark[6],uShow[6]; float tail(float s,float a){ return (exp(-s*s/.3844)*(exp(-a/.50)*.95+exp(-a/.12)*.25)+exp(-s*s/6.76)*exp(-a/.30)*.20)*(1.-smoothstep(4.2,6.0,a)); }\n"
+        + "void main(){ float r=length(p),f=atan(p.x,p.y),e=0.; for(int i=0;i<6;i++){ float s=r-uRad[i]; if(abs(s)<8.) e+=(tail(s,mod(f-uOn[i],6.2831853))+.47*tail(s,mod(f-uSpark[i],6.2831853)))*uShow[i]; } e=min(e,1.); o=vec4(vec3(1.,.82,.56)*e,e); }\n";
+
+    /** The ring of light that runs out from the Sun when the watch wakes or comes back. */
+    static final String WAKE_F = HEAD
+        + "in vec2 p; out vec4 o; uniform float uR,uAge,uShow; float h(float n){ return fract(sin(n*12.9898)*43758.5453); }\n"
+        + "void main(){ float r=length(p),a=atan(p.y,p.x),w=3.+7.*uAge,d=r-uR; float e=exp(-d*d/(w*w))*.70+(d<0.?exp(d/(22.+34.*uAge))*.22:0.); e*=.74+.26*sin(a*37.+uR*.05)*sin(a*13.-uR*.03); float x=a*28.6479,n=floor(x),f=x-n-.5,b=h(n); float ray=exp(-f*f*r*r*.0035)*step(.42,b)*exp(-abs(d+18.*b)/(10.+26.*b))*.55*step(d,2.); vec3 c=vec3(.62,.76,1.)*(e+ray)+vec3(1.,.84,.56)*exp(-r/(14.+46.*uAge))*.9*(1.-uAge)*(1.-uAge); c*=(1.-smoothstep(150.,211.,r))*uShow; o=vec4(c,max(c.r,max(c.g,c.b))); }\n";
 
     static final String TEXT_V = HEAD + "layout(location=0) in vec4 aA; layout(location=1) in vec4 aC; layout(location=2) in float aZ; uniform vec2 uHalf; out vec2 u; out vec4 c; flat out float z; void main(){ u=aA.zw; c=aC; z=aZ; gl_Position=vec4(aA.xy/uHalf,0.,1.); }\n";
     static final String TEXT_F = HEAD + "in vec2 u; in vec4 c; flat in float z; out vec4 o; uniform sampler2D uMap; void main(){ float d=(texture(uMap,u).r*255.-128.)/127.*24.*z; float a=clamp(d+.56,0.,1.),s=smoothstep(-min(24.*z,5.),0.,d)*.55; float k=max(a,s); o=vec4(c.rgb*a,k)*c.a; }\n";
