@@ -2,7 +2,6 @@ package com.akashganga.sky;
 
 import static android.opengl.GLES30.*;
 
-import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -23,7 +22,7 @@ final class Scene {
     private String help = "", helpMore = ""; private double helpLeft, helpShow;
     private Thing told, led; private double toldShow, ledShow, whereShow; private Catalog.Figure figure; private double figureShow, lineFocus; private int lineFigure = -1;
 
-    Scene(Catalog sky, Finder finder, Gfx gfx, Catalog.Files files) throws IOException { this.sky = sky; this.finder = finder; this.gfx = gfx; dial = new Dial(gfx, files); }
+    Scene(Catalog sky, Finder finder, Gfx gfx) { this.sky = sky; this.finder = finder; this.gfx = gfx; dial = new Dial(gfx); }
 
     /** A second picture that uses what the first one has loaded. */
     Scene(Scene loaded, Finder finder) { sky = loaded.sky; gfx = loaded.gfx; dial = loaded.dial; this.finder = finder; }
@@ -66,7 +65,7 @@ final class Scene {
     private void refresh(long utc, double latitude, double longitude) { gfx.scale = scale; gfx.wordArray = letters; if (sky.by != this || Math.abs(utc - placed) > 1000) { sky.update(Astro.days(utc), latitude, longitude); placed = utc; sky.by = this; } }
 
     /** The always-on picture. */
-    void ambient(long utc, long local, double latitude, double longitude) { refresh(utc, latitude, longitude); clear(); moment(utc, local); now.ambient = true; dial.ambient(now, hx, hy, blank); if (letters != 0) { gfx.write(String.valueOf(Dial.dayOfMonth(local)), 0, -171, 21, 0, 0, 60, 0, .34f, .37f, .42f, 1); gfx.flushWords(hx, hy); } glBindVertexArray(0); }
+    void ambient(long utc, long local, double latitude, double longitude) { refresh(utc, latitude, longitude); clear(); moment(utc, local); now.ambient = true; dial.ambient(now, hx, hy, blank); if (letters != 0) { gfx.write(String.valueOf(Dial.dayOfMonth(local)), 0, -200, 21, 0, 0, 60, 0, .34f, .37f, .42f, 1); gfx.flushWords(hx, hy); } glBindVertexArray(0); }
 
     /** The watch at any moment, standing still: its picture in the list of faces. */
     void still(long utc, long local, double latitude, double longitude, boolean dim) {
@@ -100,7 +99,7 @@ final class Scene {
         glViewport(0, 0, width, height); glDisable(GL_BLEND); moment(utc, local);
         if (stage.state == Stage.WATCH) { clear(); dial.draw(now, hx, hy, blank); hint(dt); if (warming && ++frames % 3 == 0) warm(); gfx.flushWords(hx, hy); glBindVertexArray(0); return; }
         double[] shown = finder.shown(view, galaxy), eq = Astro.times(shown, Astro.TO_GALAXY); boolean heart = finder.focus != null && finder.focus.kind == Thing.GALAXY;
-        double k = 342.5 * (1 + (heart ? .55 : .10) * p + -.1788 * Finder.ease(finder.glide) * (1 - p)), bright = 1, still = Math.max(p, finder.glide), land = (1 - Astro.smooth(0, .45, still)) * tags;
+        double k = 342.5 * (1 + (heart ? .55 : .10) * p + .1749 * Finder.ease(finder.glide) * (1 - p)), bright = 1, still = Math.max(p, finder.glide), land = (1 - Astro.smooth(0, .45, still)) * tags;
 
         double wide = stage.dial() ? Dial.open(stage.state == Stage.ARRIVING, now.here) : 1; boolean closed = wide < .02; gain = bright * (.70 - .20 * p);      // while the watch still covers all of it, the sky need not be drawn
         if (closed) clear(); else { gfx.bind(0, "galaxy.jpg"); full(gfx.sky.use().map("uMap", 0).set("uK", k).set("uGain", gain).set("uFade", k > 420 ? 0 : k < 320 ? .6 : .25).set("uLand", land).rows("uGalaxy", shown).rows("uWorld", view)); }
@@ -179,7 +178,7 @@ final class Scene {
     private static final float[][] AMBER = {{.14f, .015f, .003f}, {.86f, .185f, .024f}, {2.2f, .82f, .155f}, {4.4f, 3.2f, 1.55f}}, GOLD = {{.20f, .055f, .008f}, {1.0f, .42f, .075f}, {2.3f, 1.42f, .42f}, {4.5f, 3.9f, 2.6f}}, WHITE = {{.10f, .15f, .29f}, {.62f, .80f, 1.20f}, {1.8f, 2.05f, 2.55f}, {4.6f, 4.7f, 4.9f}}, BLUE = {{.012f, .045f, .22f}, {.20f, .46f, 1.25f}, {1.30f, 1.85f, 2.95f}, {4.5f, 4.75f, 5.2f}};
     private static final double[] AT = {-.22, .10, .68, 1.45}; private static final float[][][] HUES = {BLUE, WHITE, GOLD, AMBER};
 
-    private static float[] hues(double b) {
+    static float[] hues(double b) {
         int i = b < AT[1] ? 0 : b < AT[2] ? 1 : 2; double f = Astro.clamp((b - AT[i]) / (AT[i + 1] - AT[i]), 0, 1); float[] o = new float[12];
         for (int k = 0; k < 12; k++) o[k] = (float) (HUES[i][k / 3][k % 3] * (1 - f) + HUES[i + 1][k / 3][k % 3] * f); return o;
     }

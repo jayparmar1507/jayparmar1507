@@ -11,6 +11,5 @@
 | Traditional Indian star names | Stellarium's Indian sky culture and the nakshatra junction stars | Stellarium is GPL-2.0-or-later |
 | Planet orbits | JPL approximate elements for the planets (E. M. Standish) | Public domain |
 | Lettering | Jost by Owen Earl | SIL Open Font License 1.1 |
-| Names of the signs | Tiro Devanagari Hindi by Tiro Typeworks (The Indigo Project Authors) | SIL Open Font License 1.1 |
 | Earth map | NASA Earth Observatory, Blue Marble Next Generation (Reto Stockli); made smaller | Public domain |
 | Watch face library and what it needs | AndroidX by the Android Open Source Project; Kotlin and kotlinx.coroutines by JetBrains; Guava's ListenableFuture by Google | Apache License 2.0 |

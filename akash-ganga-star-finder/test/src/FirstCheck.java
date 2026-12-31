@@ -1,0 +1,8 @@
+package com.akashganga.sky;
+import java.io.*;import java.util.*;import org.lwjgl.opengles.GLES30;
+/** The first picture of the face is drawn before the galaxy has been loaded. It may use only what Scene.first() has made: no other program, no other picture. */
+public class FirstCheck{ public static void main(String[] a)throws Exception{ Rig r=new Rig(450); r.utc=1798734480000L; final boolean[] made={false}; final List<String> late=new ArrayList<>(); Catalog.Files F=q->new FileInputStream(Rig.A+q);
+ Scene s=new Scene(r.sky,r.finder,new Gfx(new Gfx.Pictures(){ public void upload(String f)throws IOException{ if(made[0]) late.add(f); r.up(f); } public boolean ready(String f){ return true; } },F)); s.first(); made[0]=true;
+ String broke=null; Scene face=new Scene(s,r.finder); face.attach(); face.size(450,450); try{ face.ambient(r.utc,r.utc,r.lat,r.lon); }catch(RuntimeException e){ broke=String.valueOf(e.getMessage()); } int gl=GLES30.glGetError(); java.awt.image.BufferedImage first=r.shot(); r.scene.ambient(r.utc,r.utc,r.lat,r.lon); java.awt.image.BufferedImage full=r.shot();
+ double d=0,light=0; for(int y=0;y<450;y++) for(int x=0;x<450;x++) for(int k=0;k<24;k+=8){ int p=first.getRGB(x,y)>>k&255; light+=p/607500.; if(y<400||y>450||Math.abs(x-225)>30) d=Math.max(d,Math.abs(p-(full.getRGB(x,y)>>k&255))); }
+ boolean ok=broke==null&&late.isEmpty()&&gl==0&&light>3&&d<=1; System.out.println((ok?"PASS":"FAIL")+" the first picture "+(broke==null?"stands by itself":"breaks: "+broke)+", mean light "+String.format("%.2f",light)+", loaded too late "+late+", graphics error "+gl+", largest difference from the full always-on picture beside the date "+(int)d); if(a.length>0) javax.imageio.ImageIO.write(first,"png",new File(a[0])); System.exit(ok?0:1); } }

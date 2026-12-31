@@ -26,8 +26,8 @@ final class Shaders {
 
     /** The Milky Way itself, from a real star map, in whatever direction the view has. */
     /** The colours of the galaxy: gold where it is bright, blue where it is faint, the same on the dial and in the open sky. */
-    static final String GRADE = "vec3 tone(vec3 x){ x=max(x,0.)*1.02; return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2)); }\n"
-        + "const vec3 FLOOR=vec3(.0028,.0070,.0185); vec3 grade(vec3 t){ vec3 c=pow(t,vec3(2.4))*2.2; float l=dot(c,vec3(.25,.6,.15)); c=max(vec3(l)+(c-l)*1.42,0.); l=dot(c,vec3(.3,.6,.1)); c=pow(c*2.7,vec3(1.26))*mix(vec3(.82,.95,1.12),vec3(1.10,.86,.58),smoothstep(.10,.75,l*2.7)); c/=1.+.80*dot(c,vec3(.3333)); l=dot(c,vec3(.3,.6,.1)); return mix(vec3(l)*vec3(.78,.95,1.30),c,.86); }\n";
+    static final String GRADE = FILM.replace("vec3 film(", "vec3 tone(")
+        + "const vec3 FLOOR=vec3(.0022,.0046,.0118); vec3 grade(vec3 t){ vec3 c=pow(t,vec3(2.4))*2.2; float l=dot(c,vec3(.25,.6,.15)); return max(vec3(l)+(c-l)*1.40,0.)*(.48+.52*smoothstep(0.,.28,l))*(1.-.22*smoothstep(.42,1.3,l)); }\n";
 
     static final String SKY_F = HEAD + GRADE
         + "in vec2 p; out vec4 o; uniform float uK,uGain,uFade,uLand,uTime; uniform mat3 uGalaxy,uWorld; uniform sampler2D uMap;\n"
@@ -122,7 +122,7 @@ final class Shaders {
 
     /** One picture of the dial: placed, turned clockwise and sized. */
     static final String PIC_V = HEAD + "uniform vec2 uHalf,uAt,uBox,uTurn; uniform vec4 uCut; out vec2 u,p; void main(){ int i=gl_VertexID; vec2 q=vec2(i==1||i==2||i==4?1.:-1.,i==2||i==4||i==5?1.:-1.),b=q*uBox; p=uAt+vec2(b.x*uTurn.x+b.y*uTurn.y,b.y*uTurn.x-b.x*uTurn.y); u=mix(uCut.xy,uCut.zw,vec2(q.x*.5+.5,.5-q.y*.5)); gl_Position=vec4(p/uHalf,0.,1.); }\n";
-    static final String PIC_F = HEAD + "in vec2 u,p; out vec4 o; uniform sampler2D uMap; uniform float uAlpha,uClip; void main(){ o=texture(uMap,u)*uAlpha*clamp(uClip-length(p)+.5,0.,1.); }\n";
+    static final String PIC_F = HEAD + "in vec2 u,p; out vec4 o; uniform sampler2D uMap; uniform float uAlpha,uClip; void main(){ o=texture(uMap,u,-.5)*uAlpha*clamp(uClip-length(p)+.5,0.,1.); }\n";
 
     /** The ring of light that runs out from the Sun when the watch wakes or comes back. */
     static final String WAKE_F = HEAD

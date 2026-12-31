@@ -29,7 +29,7 @@ public final class MainActivity extends Activity implements GLSurfaceView.Render
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state); asked = state != null && state.getBoolean("asked");
-        try { album = new Album(getAssets()); sky = new Catalog(album); finder = new Finder(sky, new Buzz(this)); scene = new Scene(sky, finder, new Gfx(album, album), album); } catch (IOException e) { throw new IllegalStateException(e); }
+        try { album = new Album(getAssets()); sky = new Catalog(album); finder = new Finder(sky, new Buzz(this)); scene = new Scene(sky, finder, new Gfx(album, album)); } catch (IOException e) { throw new IllegalStateException(e); }
         pointing = new Pointing((SensorManager) getSystemService(Context.SENSOR_SERVICE)); place = new Place(this, this); place.guess(sky.places); album.unpack(); finder.blind = !pointing.able(); scene.stage.auto = .5; scene.stage.quiet = .5; scene.stage.hold = 11; scene.stage.limit = 14;
         final GestureDetector taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }

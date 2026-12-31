@@ -55,7 +55,7 @@ public final class LiveFace extends WatchFaceService {
         final Scene scene; /** What went wrong, if anything did. */ volatile String why; private volatile boolean ready, here;
 
         Works(Context c, final EGLDisplay display, final EGLConfig config, final EGLContext share) {
-            Scene s = null; try { Album a = new Album(c.getAssets()); a.unpack(); Catalog sky = new Catalog(a); s = new Scene(sky, new Finder(sky, null), new Gfx(a, a), a); s.first(); } catch (IOException | RuntimeException | OutOfMemoryError e) { why = Spare.reason(e); } scene = s;
+            Scene s = null; try { Album a = new Album(c.getAssets()); a.unpack(); Catalog sky = new Catalog(a); s = new Scene(sky, new Finder(sky, null), new Gfx(a, a)); s.first(); } catch (IOException | RuntimeException | OutOfMemoryError e) { why = Spare.reason(e); } scene = s;
             if (why == null) new Thread("galaxy") { @Override public void run() {
                 EGLContext own = EGL14.eglCreateContext(display, config, share, Spare.THREE, 0); EGLSurface dot = EGL14.eglCreatePbufferSurface(display, config, Spare.DOT, 0);
                 if (Spare.none(own) || dot == null || !EGL14.eglMakeCurrent(display, dot, dot, own)) { here = true; return; }
