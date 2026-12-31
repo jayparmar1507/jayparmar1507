@@ -2,6 +2,7 @@ package com.akashganga.sky;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.hardware.SensorManager;
@@ -73,11 +74,13 @@ public final class LiveFace extends WatchFaceService {
         @Override public void onDestroy() { }
     }
 
-    static final class Painter extends Renderer.GlesRenderer2<Works> implements WatchFace.TapListener, Place.Moved {
+    static final class Painter extends Renderer.GlesRenderer2<Works> implements WatchFace.TapListener, Place.Moved, Cover.Face {
         private static final int[] PLAIN = {EGL14.EGL_NONE};
         private static final long SLOW = 33, QUICK = 16, WAITING = 100, SELDOM = 600000;
         private final Context context; private final WatchState state; private final Handler main = new Handler(Looper.getMainLooper()); private final Spare.Diary diary; final Pointing pointing; final Place place; Scene scene; Note note;
-        private int width, height; private long last, asked = -SELDOM; private boolean awake, told, whole; private int drawn; private volatile double latitude = 20, longitude = 78;
+        private int width, height; private long last, asked = -SELDOM; private boolean awake, told, whole; private int drawn, was; private long finished;
+        /** True while nothing of the watch, such as its messages or quick settings, can have been drawn over the face. */
+        private boolean front; private volatile double latitude = 20, longitude = 78;
         /** Stops the compass when the face is no longer being drawn, whatever the reason. */
         private final Runnable idle = new Runnable() { @Override public void run() { if (SystemClock.elapsedRealtimeNanos() - last > 1400000000L) rest(); else main.postDelayed(this, 1500); } }, enough = new Runnable() { @Override public void run() { place.stop(); } };
 
@@ -101,7 +104,7 @@ public final class LiveFace extends WatchFaceService {
             boolean dim = getRenderParameters().getDrawMode() == DrawMode.AMBIENT;
             if (works.why == null) try { picture(when, works, dim); } catch (RuntimeException | OutOfMemoryError e) { works.why = Spare.reason(e); }
             if (works.why != null) { rest(); if (note == null) note = new Note(); note.draw(width(), height(), when, dim, DateFormat.is24HourFormat(context), works.why); setInteractiveDrawModeUpdateDelayMillis(1000); if (diary != null) diary.good(); }
-            GLES30.glColorMask(false, false, false, true); GLES30.glClearColor(0, 0, 0, 1); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); GLES30.glColorMask(true, true, true, true);
+            GLES30.glColorMask(false, false, false, true); GLES30.glClearColor(0, 0, 0, 1); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); GLES30.glColorMask(true, true, true, true); finished = SystemClock.uptimeMillis();
         }
 
         private int width() { return width > 0 ? width : getScreenBounds().width(); }
@@ -114,36 +117,58 @@ public final class LiveFace extends WatchFaceService {
             long utc = when.toInstant().toEpochMilli(), local = utc + when.getOffset().getTotalSeconds() * 1000L;
             if (!whole) { scene.ambient(utc, local, latitude, longitude); setInteractiveDrawModeUpdateDelayMillis(WAITING); }      // the still dial tells the time until the galaxy is ready
             else if (state.isHeadless() || Math.abs(utc - System.currentTimeMillis()) > 5000) scene.still(utc, local, latitude, longitude, dim);
-            else if (dim) { rest(); scene.ambient(utc, local, latitude, longitude); }
+            else if (dim) { rest(); Cover.close(this); scene.ambient(utc, local, latitude, longitude); }
             else { live(utc, local); if (++drawn == 40 && diary != null) diary.good(); }
         }
 
         @Override public void renderHighlightLayer(ZonedDateTime when, Works works) { GLES30.glClearColor(0, 0, 0, 0); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); }
 
         private void live(long utc, long local) {
-            long now = SystemClock.elapsedRealtimeNanos(); if (!awake) wake(); double dt = last == 0 ? .016 : Math.min(.1, (now - last) / 1e9); last = now;
+            long now = SystemClock.elapsedRealtimeNanos(); if (!awake || (scene.stage.state != Stage.WATCH && last != 0 && now - last > 700000000L && !Cover.there())) wake();      // back from another screen: the clock
+            double dt = last == 0 ? .016 : Math.min(.1, (now - last) / 1e9); last = now;
             double[] view = pointing.view(dt); scene.lean = pointing.lean(dt); scene.stage.live = pointing.heard(); scene.draw(dt, utc, local, view, pointing.hand(), latitude, longitude);
+            int s = scene.stage.state; if (s == Stage.LEAVING && was == Stage.WATCH && front && !barred()) Cover.open(context, this); was = s;
             if (!told && scene.stage.state == Stage.SKY && scene.finder.focus == null && !place.allowed() && !place.offered()) { told = true; scene.say("Touch me once", "I will find your place", 5); }
             setInteractiveDrawModeUpdateDelayMillis(scene.busy() ? QUICK : SLOW);
         }
 
         /** The wrist has come up: the watch is there at once, the compass starts, and the place is looked at again. */
         private void wake() {
-            awake = true; last = 0; scene.wake(); scene.h24 = DateFormat.is24HourFormat(context); DisplayManager d = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE); Display s = d == null ? null : d.getDisplay(Display.DEFAULT_DISPLAY); pointing.screen(s == null ? Surface.ROTATION_0 : s.getRotation());
+            awake = true; last = 0; front = true; was = Stage.WATCH; scene.wake(); scene.h24 = DateFormat.is24HourFormat(context); DisplayManager d = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE); Display s = d == null ? null : d.getDisplay(Display.DEFAULT_DISPLAY); pointing.screen(s == null ? Surface.ROTATION_0 : s.getRotation());
             pointing.start(main); place.guess(scene.sky.places); if (place.old() && SystemClock.elapsedRealtime() - asked >= SELDOM) { asked = SystemClock.elapsedRealtime(); place.start(); main.postDelayed(enough, 20000); } main.removeCallbacks(idle); main.postDelayed(idle, 1500);
         }
 
         private void rest() { if (!awake) return; awake = false; pointing.stop(); place.stop(); main.removeCallbacks(idle); main.removeCallbacks(enough); }
 
         @Override public void onTapEvent(int type, TapEvent tap, ComplicationSlot slot) {
-            if (type != TapType.UP || !whole) return;
-            if (!place.allowed() && !place.offered()) { place.offer(); try { context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (RuntimeException e) { /* the sky opens here instead */ } }
+            if (type == TapType.CANCEL) front = false; if (type != TapType.UP || !whole) return; front = true; touched();
+        }
+
+        @Override public void touched() {
+            if (!place.allowed() && !place.offered()) { place.offer(); try { context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Cover.close(this); return; } catch (RuntimeException e) { /* the sky opens here instead */ } }
             if (!scene.stage.tap()) scene.finder.next(1); invalidate();
         }
 
+        // ---- the clear sheet over the face, for the top button ----
+
+        @Override public boolean showing() { return awake && whole && scene.stage.state != Stage.WATCH; }
+
+        @Override public long drawn() { return finished; }
+
+        @Override public void turned(int way) { if (!scene.stage.tap()) scene.finder.next(way); invalidate(); }
+
+        @Override public void clock() { if (scene != null && awake) { scene.clock(pointing.view(0)); invalidate(); } }
+
+        @Override public void sheet(boolean works) { int n = notes().getInt("hidden", 0); if (!works) last = 0; if (!works || n > 0) notes().edit().putInt("hidden", works ? 0 : n + 1).apply(); }
+
+        /** This watch has shown twice in a row that it does not draw the face under a sheet. */
+        private boolean barred() { return notes().getInt("hidden", 0) >= 2; }
+
+        private SharedPreferences notes() { return context.createDeviceProtectedStorageContext().getSharedPreferences("face", Context.MODE_PRIVATE); }
+
         @Override public void moved(double lat, double lon, double altitude, boolean measured) { latitude = lat; longitude = lon; pointing.place(lat, lon, altitude, System.currentTimeMillis()); }
 
-        @Override public void onDestroy() { rest(); if (diary != null) diary.closed(); super.onDestroy(); }
+        @Override public void onDestroy() { rest(); Cover.close(this); if (diary != null) diary.closed(); super.onDestroy(); }
     }
 
     /** The spare clock, put on the glass as one picture, for when the galaxy fails after the drawing has begun. */

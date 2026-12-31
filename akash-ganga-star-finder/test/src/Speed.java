@@ -1,0 +1,4 @@
+package com.akashganga.sky;
+/** Milliseconds for one picture on one processor core, to compare one version of the drawing with another. The rig's own numbers, not the watch's. */
+public class Speed{ public static void main(String[] a)throws Exception{ Rig r=new Rig(450); r.utc=java.time.Instant.parse("2026-12-31T04:38:30Z").toEpochMilli(); r.sky.update(Astro.days(r.utc),r.lat,r.lon); r.view=Rig.aim(5,0,0); r.scene.wake(); r.run(1.2,10); r.shot(); long b=1L<<60; for(int k=0;k<5;k++){ long s=System.nanoTime(); r.run(.2,30); r.shot(); b=Math.min(b,System.nanoTime()-s); } System.out.printf("dial %.1f ms%n",b/6e6);
+ r.open(); r.view=Rig.at(r.find("Moon").now,1,1); r.run(3,10); r.shot(); b=1L<<60; for(int k=0;k<4;k++){ long s=System.nanoTime(); r.run(.2,30); r.shot(); b=Math.min(b,System.nanoTime()-s); } System.out.printf("sky %.1f ms%n",b/6e6); } }

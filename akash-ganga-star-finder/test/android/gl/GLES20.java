@@ -18,7 +18,7 @@ public static void glActiveTexture(int a){org.lwjgl.opengles.GLES30.glActiveText
 public static void glBindTexture(int a,int b){org.lwjgl.opengles.GLES30.glBindTexture(a,b);}
 public static void glTexParameteri(int a,int b,int c){org.lwjgl.opengles.GLES30.glTexParameteri(a,b,c);}
 public static void glGenerateMipmap(int a){org.lwjgl.opengles.GLES30.glGenerateMipmap(a);}
-public static void glDrawArrays(int a,int b,int c){org.lwjgl.opengles.GLES30.glDrawArrays(a,b,c);}
+public static void glDrawArraysInstanced(int m,int f,int n,int k){ org.lwjgl.opengles.GLES30.glDrawArraysInstanced(m,f,n,k); } public static void glDrawArrays(int a,int b,int c){org.lwjgl.opengles.GLES30.glDrawArrays(a,b,c);}
 public static void glViewport(int a,int b,int c,int d){org.lwjgl.opengles.GLES30.glViewport(a,b,c,d);}
 public static void glBlendFunc(int a,int b){org.lwjgl.opengles.GLES30.glBlendFunc(a,b);}
 public static int glCreateProgram(){return org.lwjgl.opengles.GLES30.glCreateProgram();} public static int glCreateShader(int t){return org.lwjgl.opengles.GLES30.glCreateShader(t);} public static int glGetUniformLocation(int p,String n){return org.lwjgl.opengles.GLES30.glGetUniformLocation(p,n);}

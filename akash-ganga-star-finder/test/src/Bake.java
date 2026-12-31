@@ -1,0 +1,3 @@
+package com.akashganga.sky;
+/** Draws the unchanging part of the always-on dial into the sheet the app shows it from: Bake assets/dial/frame_aod.png */
+public class Bake{ public static void main(String[] a)throws Exception{ Rig r=new Rig(450); Dial.Now n=new Dial.Now(); n.ambient=true; n.local=r.utc=1798734480000L; n.days=Astro.days(r.utc); org.lwjgl.opengles.GLES30.glClearColor(0,0,0,1); org.lwjgl.opengles.GLES30.glClear(16384); int[] v={0}; org.lwjgl.opengles.GLES30.glGenVertexArrays(v); r.scene.dial.frame(n,225,225,v[0]); javax.imageio.ImageIO.write(r.shot(),"png",new java.io.File(a[0])); System.out.println("baked"); } }

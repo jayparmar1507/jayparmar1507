@@ -14,7 +14,7 @@ final class Gfx {
     interface Pictures { void upload(String file) throws IOException; boolean ready(String file); }
 
     /** What the first picture needs: the dial as it looks on the always-on display. */
-    static final String[] OPENING = {"dial/galaxy_aod.png", "dial/frame_aod.png", "dial/parts.png", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
+    static final String[] OPENING = {"dial/galaxy_aod.png", "dial/frame_aod.png", "dial/parts.png", "dial/room.png", "moon_s.jpg", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
     static final String[] ALL = {"galaxy.jpg", "letters.png", "land.png", "ring.png", "moon.jpg", "jupiter.jpg", "saturn.jpg", "mars.jpg", "venus.jpg", "mercury.jpg", "uranus.jpg", "neptune.jpg"};
     /** What the dial and the first look at the sky need before anything moves; the rest follows a little later. */
     static final String[] FIRST = {"galaxy.jpg", "letters.png", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
@@ -45,7 +45,9 @@ final class Gfx {
     int wordArray;
     /** Real pixels for each unit of the 450-wide drawing. */
     double scale = 1;
-    Program sky, land, star, line, sun, ball, hole, glow, aim, shade, dress, text, pic, frame, orbit, wake;
+    Program sky, land, star, line, sun, ball, hole, glow, aim, shade, dress, text, pic, wake;
+    /** The materials of the dial. */
+    Program well, wire, gold, pins, signs, stone, hand, hub, rim, spark, shadow, ink, wave;
 
     Gfx(Pictures pictures, Catalog.Files files) throws IOException {
         this.pictures = pictures;
@@ -56,14 +58,15 @@ final class Gfx {
     }
 
     /** Called for a fresh drawing context: just enough for the first picture. Like the rest, it may run on another thread that shares its memory. */
-    void first() { maps.clear(); pic = program(Shaders.PIC_V, Shaders.PIC_F); ball = program(Shaders.SPOT_V, Shaders.BALL_F); for (String f : OPENING) bind(0, f); }
+    void first() { maps.clear(); pic = program(Shaders.PIC_V, Shaders.PIC_F); ball = program(Shaders.SPOT_V, Shaders.BALL_F); hand = program(Jewels.HAND_V, Jewels.HAND_F); hub = program(Shaders.SPOT_V, Jewels.HUB_F); ink = program(Jewels.BAND_V, Jewels.INK_F); for (String f : OPENING) bind(0, f); }
 
     /** All other programs, and the pictures of the dial. */
     void rest() {
         sky = program(Shaders.FULL_V, Shaders.SKY_F); land = program(Shaders.FULL_V, Shaders.LAND_F); star = program(Shaders.STAR_V, Shaders.STAR_F); line = program(Shaders.LINE_V, Shaders.LINE_F);
         sun = program(Shaders.SPOT_V, Shaders.SUN_F); hole = program(Shaders.SPOT_V, Shaders.HOLE_F); glow = program(Shaders.SPOT_V, Shaders.GLOW_F); aim = program(Shaders.SPOT_V, Shaders.AIM_F);
         shade = program(Shaders.FULL_V, Shaders.SHADE_F); dress = program(Shaders.FULL_V, Shaders.DRESS_F); text = program(Shaders.TEXT_V, Shaders.TEXT_F);
-        frame = program(Shaders.PIC_V, Shaders.FRAME_F); orbit = program(Shaders.SPOT_V, Shaders.ORBIT_F); wake = program(Shaders.SPOT_V, Shaders.WAKE_F);
+        well = program(Shaders.SPOT_V, Jewels.WELL_F); wire = program(Jewels.BAND_V, Jewels.WIRE_F); gold = program(Jewels.BAND_V, Jewels.RING_F); pins = program(Jewels.BAND_V, Jewels.PINS_F); signs = program(Jewels.BAND_V, Jewels.SIGNS_F); stone = program(Jewels.STONE_V, Jewels.STONE_F); rim = program(Shaders.SPOT_V, Jewels.RIM_F); spark = program(Shaders.SPOT_V, Jewels.SPARK_F); shadow = program(Shaders.SPOT_V, Jewels.SHADOW_F); wave = program(Shaders.SPOT_V, Jewels.WAVE_F);
+        wake = program(Shaders.SPOT_V, Shaders.WAKE_F);
         int[] b = new int[1]; glGenBuffers(1, b, 0); wordBuffer = b[0]; for (String f : Dial.SHEETS) bind(0, f); for (String f : FIRST) bind(0, f);
     }
 
@@ -100,7 +103,7 @@ final class Gfx {
     void bind(int unit, String file) {
         glActiveTexture(GL_TEXTURE0 + unit); Integer id = maps.get(file);
         if (id == null) {
-            int[] t = new int[1]; glGenTextures(1, t, 0); id = t[0]; maps.put(file, id); glBindTexture(GL_TEXTURE_2D, id); boolean plain = file.startsWith("letters") || file.startsWith("dial"), flat = plain || file.startsWith("ring");
+            int[] t = new int[1]; glGenTextures(1, t, 0); id = t[0]; maps.put(file, id); glBindTexture(GL_TEXTURE_2D, id); boolean plain = file.startsWith("letters") || file.startsWith("dial"), flat = plain || file.startsWith("ring") || file.startsWith("signs");
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, plain ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, flat ? GL_CLAMP_TO_EDGE : GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             try { pictures.upload(file); } catch (IOException e) { throw new IllegalStateException(file, e); }

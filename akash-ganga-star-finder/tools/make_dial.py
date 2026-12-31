@@ -1,11 +1,11 @@
-"""Packs the Akash Ganga watch face's finished pictures into the few sheets the app draws the dial from, and makes the Earth's map.
+"""Packs the first Akash Ganga watch face's finished pictures into sheets: the stars, the belt and the small pieces, of which make_look.py keeps the ones the dial still uses. Also makes the Earth's map.
 Run from the galaxy render folder:  python make_dial.py PROJECT_DIR WATCHFACE_DIR"""
 import sys,os,json,numpy as np,cv2; from PIL import Image
 sys.path[:0]=[os.getcwd(),'../sky2']; A,W=sys.argv[1:3]; O=f'{A}/assets/dial'; os.makedirs(O,exist_ok=True); D=f'{W}/res/drawable-nodpi'; M=json.load(open(f'{W}/tools/assets.json')); pic=lambda n:Image.open(f'{D}/{n}.webp')
 def rgba(n):
     a=np.asarray(pic(n).convert('RGBA')).copy(); a[a[...,3]==0]=0; return Image.fromarray(a)
-pic('galaxy').convert('RGB').save(f'{O}/galaxy.jpg',quality=94,subsampling=0,optimize=True)
-for n in('stars_0','stars_1','stars_2','frame','frame_lit','wedge','belt_0','belt_1','comet_0','comet_1','galaxy_aod','frame_aod'): rgba(n).save(f'{O}/{n}.png',optimize=True)
+
+for n in('stars_0','stars_1','stars_2','belt_0','belt_1'): rgba(n).save(f'{O}/{n}.png',optimize=True)
 # small pieces share one sheet, two clear pixels apart
 N=[f'minute_{i:02d}' for i in range(12)]+[f'hour_{i:02d}' for i in range(12)]+['minute_shadow','hour_shadow','corona_0','corona_1','minute_aod','hour_aod','sun','moon','meteor']; P={n:rgba(n) for n in N}; S=1024; sheet=Image.new('RGBA',(S,2*S)); rows=[]; T=[]
 for n in sorted(N,key=lambda n:-P[n].height):

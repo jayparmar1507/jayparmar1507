@@ -20,7 +20,7 @@ final class Finder {
     /** 1 when the found object grows out of its true place in the sky, 0 when it grows out of the middle of the dial. */
     double anchor = 1;
     /** 1 while the picture stands the way the dial's galaxy does, 0 when it is the true sky. */
-    double glide; private boolean homing;
+    double glide; private boolean homing; /** Seconds in which something sinks back into the dial. */ double homeTime = 1.7;
     boolean leaving; private double away, u;
     /** Backdrop: middle and turn in galactic degrees, and how the watch was held when the object was found. */
     double[] back = {0, 0, 0}, held; private double[] last; private double speed;
@@ -44,7 +44,7 @@ final class Finder {
             sinceLock += dt; double d = blind ? 0 : apart(f, focus.now); boolean gone = !blind && d > reach(focus) + 6.5 || !blind && focus.now[2] < -.09; away = gone ? away + dt : 0;
             if (away > .28 || (gone && speed > 90)) leaving = true;
             if (leaving && !gone && d < reach(focus) && speed < 30 && guide == null && search) leaving = false;
-            u = Astro.clamp(u + (leaving ? -dt / (search ? BACK : .62) : dt / FORWARD), 0, 1); forward = ease(u);
+            u = Astro.clamp(u + (leaving ? -dt / (homing ? homeTime : search ? BACK : .62) : dt / FORWARD), 0, 1); forward = ease(u);
             if (leaving && u <= 0) { focus = null; leaving = false; settled = 0; near = null; }
         }
         Thing best = null; double score = 1;
