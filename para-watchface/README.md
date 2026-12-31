@@ -6,7 +6,7 @@ Liquid silver on black glass, as a live watch face for Wear OS. Para (पार�
 - **Tilt the wrist** and the pool in the middle flows that way. It breaks into drops, and they join again when the watch is held still.
 - **Touch the glass** and the silver moves away from the finger.
 - One drop runs round the edge once a minute, for the seconds. A ripple marks each new minute.
-- On the always-on display only thin grey outlines are left.
+- On the always-on display only thin grey outlines are left. The same outlines are on the glass while the silver is being loaded.
 
 ## Which watches
 
@@ -22,7 +22,16 @@ To save the battery, the face draws 60 pictures a second only while something mo
 
 Tilt is measured against the way the watch was held in the last few seconds, so reading it at any angle leaves the silver in the middle.
 
-If the graphics cannot start, the face shows a plain clock with the reason in small letters. The same clock appears if the face has stopped twice in a row while starting. The next start tries the silver again.
+## If something fails
+
+The glass should never stay black, so the time does not depend on the silver.
+
+- The outlines of the dial are drawn by the processor and need only one very simple graphics program. The silver is loaded meanwhile on a thread of its own.
+- If the silver cannot be loaded or drawn, the outlines stay, with the reason in small letters.
+- A graphics chip can also fail without a word. So the face looks at its own picture twice after the first wake. If that is dark, the outlines come back with what is known about the chip.
+- The face keeps a short diary of how far it came. If it crashed while starting, the next start shows only the outlines and says where it stopped. The start after that tries the silver again.
+
+Version 1.0 stayed black on a real Galaxy Watch 5. It loaded everything before its first picture, and the cause was never seen directly. Version 1.1 brought the list above. It also makes its smaller copies of the reflections itself instead of asking the chip for them, and it reads the pattern of the glass from a file.
 
 The app asks for no permissions and does not use the internet.
 
@@ -33,8 +42,9 @@ The app asks for no permissions and does not use the internet.
 | `src/.../Scene.java`, `Kit.java`, `Gfx.java`, `Shaders.java` | Drawing |
 | `src/.../Tilt.java` | How the wrist tilts |
 | `src/.../LiveFace.java` | The watch face itself, its pace and what happens when something fails |
-| `src/.../Spare.java` | The plain clock |
-| `assets/` | Where the drops lie at first, the light of the studio, the numbers of the date |
+| `src/.../Dial.java` | The outlines of hands, marks and date |
+| `src/.../Spare.java` | The outlines without graphics, and the diary |
+| `assets/` | Where the drops lie at first, the light of the studio, the numbers of the date, the pattern of the glass |
 
 ## Build
 
@@ -59,7 +69,7 @@ For example, this draws the face at four moments after waking, and the second li
     FRAMEWORK=android.jar LWJGL=lwjgl OUT=/tmp/para test/run.sh Look look.png 450 4 .3,.8,1.4,4
     FRAMEWORK=android.jar LWJGL=lwjgl OUT=/tmp/para test/run.sh again Wear 450
 
-The first lines of each check say what it does. The number after `Wear` is the width of the screen.
+The first lines of each check say what it does. The number after `Wear` is the width of the screen. `Carve` is no check: it makes `assets/glass.bin`.
 
 `test/android` holds Robolectric tests, which put the finished and shrunk code through the watch face library as the watch does. Classes for them are made with `CLASSFILE=--classfile KEEP_ALSO=test/android/keep_for_tests.pro tools/build.sh`.
 
@@ -68,7 +78,7 @@ The first lines of each check say what it does. The number after `Wear` is the w
 | `TiltTest` | The arithmetic of the tilt and of the pace |
 | `FaceTest` | Waking, tilting, touching, always-on and hiding, with nothing really drawn |
 | `RealTest` | The same on a real driver, with a look at the pictures. It can be told to refuse sharing between ES 2 and ES 3, as Mali chips do |
-| `BrokenTest`, `StepTest`, `SpareTest` | Broken graphics, missing files, a face that dies at every start, and how the plain clock looks |
+| `BrokenTest`, `StepTest`, `SpareTest` | Broken and silently black graphics, missing files, a crash while starting, and how the outlines look with a reason |
 
 The classes in `test/android/gl` take the place of Android's own graphics classes in the last two rows.
 

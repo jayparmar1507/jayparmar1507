@@ -7,7 +7,7 @@ O="${OUT:-$APP/test/out}"; L="$(ls "$LWJGL"/*.jar | tr '\n' ':')"
 if [ "${1:-}" != again ]; then
   rm -rf "$O/shim" "$O/app" "$O/test"; mkdir -p "$O/shim" "$O/app" "$O/test"
   javac -nowarn -cp "$L" -d "$O/shim" "$APP"/test/shim/*.java
-  javac -nowarn --release 8 -cp "$FRAMEWORK" -d "$O/app" "$APP"/src/com/para/silver/{Liquid,Silver,Shaders,Gfx,Kit,Scene}.java
+  javac -nowarn --release 8 -cp "$FRAMEWORK" -d "$O/app" "$APP"/src/com/para/silver/{Liquid,Silver,Shaders,Gfx,Kit,Dial,Scene}.java
   javac -nowarn -cp "$O/shim:$O/app:$L:$FRAMEWORK" -d "$O/test" "$APP"/test/src/*.java
 else shift; fi
 [ $# -gt 0 ] || exit 0

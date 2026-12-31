@@ -2,7 +2,7 @@ package android.opengl;
 import java.nio.*;import java.util.*;import org.lwjgl.PointerBuffer;import org.lwjgl.egl.*;import org.lwjgl.opengles.*;import org.lwjgl.system.MemoryStack;
 /** Android's EGL on this computer's software graphics chip. RULE says how a context asked for as version 2 behaves:
  *  "free" gives the newest version, as some drivers do; "strict" gives version 2 and nothing more; "refuse" will not share between 2 and 3.
- *  BREAK makes something go wrong: "chip" knows no version 3, "shader" understands no program, "frames" cannot draw into pictures. */
+ *  BREAK makes something go wrong: "chip" knows no version 3, "shader" understands no program, "frames" cannot draw into pictures, "black" draws no light and says nothing. */
 public class EGL14{
  public static String RULE="free"; public static volatile String BREAK=""; public static final List<String> log=Collections.synchronizedList(new ArrayList<String>()); public static volatile int swaps; public static volatile byte[] picture; public static volatile boolean keep;
  public static final EGLDisplay EGL_NO_DISPLAY=new EGLDisplay(0); public static final EGLContext EGL_NO_CONTEXT=new EGLContext(0,0); public static final EGLSurface EGL_NO_SURFACE=new EGLSurface(0);

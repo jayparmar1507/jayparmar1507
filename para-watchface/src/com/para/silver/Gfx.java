@@ -17,6 +17,7 @@ final class Gfx {
         Program use() { glUseProgram(id); return this; }
         Program set(String n, double v) { glUniform1f(of(n), (float) v); return this; }
         Program set(String n, double x, double y) { glUniform2f(of(n), (float) x, (float) y); return this; }
+        Program three(String n, double x, double y, double z) { glUniform3f(of(n), (float) x, (float) y, (float) z); return this; }
         Program whole(String n, int v) { glUniform1i(of(n), v); return this; }
         Program floats(String n, float[] v) { glUniform1fv(of(n), v.length, v, 0); return this; }
         Program many(String n, int size, float[] v) { if (size == 3) glUniform3fv(of(n), v.length / 3, v, 0); else glUniform4fv(of(n), v.length / 4, v, 0); return this; }
