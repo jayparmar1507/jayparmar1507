@@ -23,7 +23,13 @@ It needs Wear OS 3 (Android 11) or later. The live face runs its own code, becau
 
 After that the watch stays until it is pointed somewhere else. Touch it to open the sky straight away; touch again, or turn the bezel in the app, to be led to the next thing. The numbers are at the top of `Stage.java`.
 
-The always-on display is a dim, still version of the dial, drawn once a minute with the compass off.
+The always-on display is a dim, still version of the dial, drawn once a minute with the compass off. The same picture is the first thing seen when the face starts, until the galaxy has been loaded beside it.
+
+## If the galaxy cannot start
+
+The face then shows a plain clock with the reason in small letters (`Spare.java`), never a black glass. It also remembers where a start ended, so after two starts in a row that died, the third shows that clock with the last step reached.
+
+The first version did stay black on the watch. The AndroidX library always makes its drawing context as OpenGL ES 2 and shares it with the loading context, which is ES 3 here. Mali chips are reported to refuse that, and the library says nothing about it. `LiveFace` now makes the drawing context itself, as ES 3.
 
 ## What it does
 
@@ -63,11 +69,12 @@ It switches by itself.
 | `src/.../Stage.java` | When the watch leaves and when it comes back |
 | `src/.../Dial.java` | The watch itself, and how it flies apart and gathers again |
 | `src/.../LiveFace.java`, `MainActivity.java` | The show as a watch face, and as an app |
+| `src/.../Spare.java` | The plain clock for when the galaxy cannot be drawn |
 | `src/.../Scene.java`, `Gfx.java`, `Shaders.java`, `Album.java` | Drawing |
 | `assets/` | Maps and tables, made by `tools/make_data.py`; the dial's by `tools/make_dial.py` from the `akash-ganga-watchface` project |
 | `tools/get_libs.py` | Fetches the AndroidX and Kotlin libraries and the shrinker |
 | `tools/build.sh` | Builds, shrinks and signs the APK |
-| `test/` | Runs the show's own code and shaders on a computer. `test/android` holds Robolectric tests that put the shrunk face through the watch face library |
+| `test/` | Runs the show's own code and shaders on a computer. `test/android` holds Robolectric tests that put the shrunk face through the watch face library; with the classes in `test/android/gl` in place of Android's, `RealTest` draws on a real driver and can be told to refuse sharing between ES 2 and ES 3 |
 
 ## Build
 

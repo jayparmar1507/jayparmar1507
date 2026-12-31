@@ -7,11 +7,14 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Thin layer over the graphics chip: programs, pictures and letters. Used only on the drawing thread. */
+/** Thin layer over the graphics chip: programs, pictures and letters. Drawing is done on one thread; loading may go on beside it on another. */
 final class Gfx {
     interface Pictures { void upload(String file) throws IOException; boolean ready(String file); }
 
+    /** What the first picture needs: the dial as it looks on the always-on display. */
+    static final String[] OPENING = {"dial/galaxy_aod.png", "dial/frame_aod.png", "dial/parts.png", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
     static final String[] ALL = {"galaxy.jpg", "letters.png", "land.png", "ring.png", "moon.jpg", "jupiter.jpg", "saturn.jpg", "mars.jpg", "venus.jpg", "mercury.jpg", "uranus.jpg", "neptune.jpg"};
     /** What the dial and the first look at the sky need before anything moves; the rest follows a little later. */
     static final String[] FIRST = {"galaxy.jpg", "letters.png", "ring.png", "mercury.jpg", "venus.jpg", "earth.jpg", "mars.jpg", "jupiter.jpg", "saturn.jpg"};
@@ -34,7 +37,7 @@ final class Gfx {
     private static final class Letter { float advance, x, y; int u, v, w, h; }
 
     private final Pictures pictures;
-    private final Map<String, Integer> maps = new HashMap<String, Integer>();
+    private final Map<String, Integer> maps = new ConcurrentHashMap<String, Integer>();
     private final Letter[][] letters = new Letter[2][8230];
     private final ByteBuffer words = ByteBuffer.allocateDirect(700 * 6 * 36).order(ByteOrder.nativeOrder());
     private int wordBuffer, wordCount;
@@ -52,18 +55,20 @@ final class Gfx {
         }
     }
 
-    /** Programs and data. Called for a fresh drawing context; may run on another thread that shares its memory. */
-    void load() {
-        maps.clear();
+    /** Called for a fresh drawing context: just enough for the first picture. Like the rest, it may run on another thread that shares its memory. */
+    void first() { maps.clear(); pic = program(Shaders.PIC_V, Shaders.PIC_F); ball = program(Shaders.SPOT_V, Shaders.BALL_F); for (String f : OPENING) bind(0, f); }
+
+    /** All other programs, and the pictures of the dial. */
+    void rest() {
         sky = program(Shaders.FULL_V, Shaders.SKY_F); land = program(Shaders.FULL_V, Shaders.LAND_F); star = program(Shaders.STAR_V, Shaders.STAR_F); line = program(Shaders.LINE_V, Shaders.LINE_F);
-        sun = program(Shaders.SPOT_V, Shaders.SUN_F); ball = program(Shaders.SPOT_V, Shaders.BALL_F); hole = program(Shaders.SPOT_V, Shaders.HOLE_F); glow = program(Shaders.SPOT_V, Shaders.GLOW_F); aim = program(Shaders.SPOT_V, Shaders.AIM_F);
+        sun = program(Shaders.SPOT_V, Shaders.SUN_F); hole = program(Shaders.SPOT_V, Shaders.HOLE_F); glow = program(Shaders.SPOT_V, Shaders.GLOW_F); aim = program(Shaders.SPOT_V, Shaders.AIM_F);
         shade = program(Shaders.FULL_V, Shaders.SHADE_F); dress = program(Shaders.FULL_V, Shaders.DRESS_F); text = program(Shaders.TEXT_V, Shaders.TEXT_F);
-        pic = program(Shaders.PIC_V, Shaders.PIC_F); frame = program(Shaders.PIC_V, Shaders.FRAME_F); orbit = program(Shaders.SPOT_V, Shaders.ORBIT_F); wake = program(Shaders.SPOT_V, Shaders.WAKE_F);
+        frame = program(Shaders.PIC_V, Shaders.FRAME_F); orbit = program(Shaders.SPOT_V, Shaders.ORBIT_F); wake = program(Shaders.SPOT_V, Shaders.WAKE_F);
         int[] b = new int[1]; glGenBuffers(1, b, 0); wordBuffer = b[0]; for (String f : Dial.SHEETS) bind(0, f); for (String f : FIRST) bind(0, f);
     }
 
     /** The part that belongs to the thread that draws. */
-    int attach() { glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); return array(wordBuffer, 36, 4, 0, 4, 16, 1, 32); }
+    int attach() { return array(wordBuffer, 36, 4, 0, 4, 16, 1, 32); }
 
     static int buffer(ByteBuffer data) {
         int[] b = new int[1]; glGenBuffers(1, b, 0); glBindBuffer(GL_ARRAY_BUFFER, b[0]); data.position(0); glBufferData(GL_ARRAY_BUFFER, data.limit(), data, GL_STATIC_DRAW); return b[0];
@@ -76,7 +81,7 @@ final class Gfx {
         glBindVertexArray(0); return a[0];
     }
 
-    private static Program program(String vertex, String fragment) {
+    static Program program(String vertex, String fragment) {
         int p = glCreateProgram(), v = shader(GL_VERTEX_SHADER, vertex), f = shader(GL_FRAGMENT_SHADER, fragment); int[] ok = new int[1];
         glAttachShader(p, v); glAttachShader(p, f); glLinkProgram(p); glGetProgramiv(p, GL_LINK_STATUS, ok, 0);
         if (ok[0] == 0) throw new IllegalStateException("link: " + glGetProgramInfoLog(p));

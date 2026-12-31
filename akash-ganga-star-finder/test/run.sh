@@ -8,7 +8,7 @@ O="$APP/test/out"; L="$(ls "$LWJGL"/*.jar | tr '\n' ':')"
 mkdir -p "$O/shim" "$O/app" "$O/test"
 echo 'package com.akashganga.sky; public final class R { public static final class string { public static final int app_name = 1, about_picture = 2; } }' > "$O/R.java"
 javac -nowarn -cp "$L" -d "$O/shim" "$APP"/test/shim/*.java
-javac -nowarn --release 8 -cp "$FRAMEWORK" -d "$O/app" $(ls "$APP"/src/com/akashganga/sky/*.java | grep -v LiveFace) "$O/R.java"
+javac -nowarn --release 8 -cp "$FRAMEWORK" -d "$O/app" $(ls "$APP"/src/com/akashganga/sky/*.java | grep -v "LiveFace\|Spare") "$O/R.java"
 javac -nowarn -cp "$O/shim:$O/app:$L:$FRAMEWORK" -d "$O/test" "$APP"/test/src/*.java
 check="$1"; shift
 exec java -Djava.awt.headless=true -Dorg.lwjgl.system.SharedLibraryExtractPath="$O/lib" -cp "$O/shim:$O/app:$O/test:$L:$FRAMEWORK" "com.akashganga.sky.$check" "$@"

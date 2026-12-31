@@ -2,10 +2,17 @@ package com.akashganga.sky;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.hardware.SensorManager;
 import android.hardware.display.DisplayManager;
 import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
 import android.opengl.GLES30;
+import android.opengl.GLUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -25,6 +32,8 @@ import androidx.wear.watchface.WatchFaceType;
 import androidx.wear.watchface.WatchState;
 import androidx.wear.watchface.style.CurrentUserStyleRepository;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.time.ZonedDateTime;
 import kotlin.Unit;
 import kotlin.coroutines.Continuation;
@@ -32,40 +41,81 @@ import kotlin.coroutines.Continuation;
 /** The watch face: the Akash Ganga watch, which fades away when a star is found above it and comes back after a while. */
 public final class LiveFace extends WatchFaceService {
     @Override protected Object createWatchFace(SurfaceHolder holder, WatchState state, ComplicationSlotsManager slots, CurrentUserStyleRepository style, Continuation<? super WatchFace> next) {
-        Painter p; try { p = new Painter(this, holder, style, state); } catch (Renderer.GlesRenderer.GlesException e) { throw new IllegalStateException(e); } return new WatchFace(WatchFaceType.ANALOG, p).setTapListener(p);
+        String why; Spare.Diary diary = null;
+        try {
+            if (!state.isHeadless()) diary = new Spare.Diary(this); why = diary == null ? null : diary.begin(); if (why == null) why = Spare.trouble();
+            if (why == null) { Painter p = new Painter(this, holder, style, state, diary); return new WatchFace(WatchFaceType.ANALOG, p).setTapListener(p); }
+        } catch (Exception e) { why = Spare.reason(e); }      // the library would say nothing and leave the glass black
+        if (diary != null) diary.good(); return new WatchFace(WatchFaceType.DIGITAL, new Spare.Plain(this, holder, style, state, why));
     }
 
-    /** Programs, pictures and stars, made once and used by the face on the wrist and by its picture in the list of faces. */
+    /** Programs, pictures and stars, made once and used by the face on the wrist and by its picture in the list of faces. What the first picture needs comes at once; the rest is made beside the drawing. */
     static final class Works implements Renderer.SharedAssets {
-        final Scene scene;
-        Works(Context c) { try { Album a = new Album(c.getAssets()); a.unpack(); Catalog sky = new Catalog(a); scene = new Scene(sky, new Finder(sky, null), new Gfx(a, a), a); scene.load(); } catch (IOException e) { throw new IllegalStateException(e); } }
+        final Scene scene; /** What went wrong, if anything did. */ volatile String why; private volatile boolean ready, here;
+
+        Works(Context c, final EGLDisplay display, final EGLConfig config, final EGLContext share) {
+            Scene s = null; try { Album a = new Album(c.getAssets()); a.unpack(); Catalog sky = new Catalog(a); s = new Scene(sky, new Finder(sky, null), new Gfx(a, a), a); s.first(); } catch (IOException | RuntimeException | OutOfMemoryError e) { why = Spare.reason(e); } scene = s;
+            if (why == null) new Thread("galaxy") { @Override public void run() {
+                EGLContext own = EGL14.eglCreateContext(display, config, share, Spare.THREE, 0); EGLSurface dot = EGL14.eglCreatePbufferSurface(display, config, Spare.DOT, 0);
+                if (Spare.none(own) || dot == null || !EGL14.eglMakeCurrent(display, dot, dot, own)) { here = true; return; }
+                make(); EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT); EGL14.eglDestroySurface(display, dot); EGL14.eglDestroyContext(display, own); EGL14.eglReleaseThread();
+            } }.start();
+        }
+
+        private void make() { try { scene.rest(); } catch (RuntimeException | OutOfMemoryError e) { why = Spare.reason(e); } synchronized (this) { ready = true; notifyAll(); } }
+
+        /** True when everything is there. If the second thread could not be used, the work is done here. */
+        boolean ready() { if (here) { here = false; make(); } return ready; }
+
+        /** For a picture that is drawn only once and must be complete. */
+        synchronized void await(long most) { long end = SystemClock.uptimeMillis() + most; try { while (!ready() && why == null && SystemClock.uptimeMillis() < end) wait(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
+
         @Override public void onDestroy() { }
     }
 
     static final class Painter extends Renderer.GlesRenderer2<Works> implements WatchFace.TapListener, Place.Moved {
-        private static final int[] COLOURS = {EGL14.EGL_RENDERABLE_TYPE, 0x40, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE}, PLAIN = {EGL14.EGL_NONE}, THREE = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE};
-        private static final long SLOW = 33, QUICK = 16, SELDOM = 600000;
-        private final Context context; private final WatchState state; private final Handler main = new Handler(Looper.getMainLooper()); final Pointing pointing; final Place place; Scene scene;
-        private int width, height; private long last, asked = -SELDOM; private boolean awake, told; private volatile double latitude = 20, longitude = 78;
+        private static final int[] PLAIN = {EGL14.EGL_NONE};
+        private static final long SLOW = 33, QUICK = 16, WAITING = 100, SELDOM = 600000;
+        private final Context context; private final WatchState state; private final Handler main = new Handler(Looper.getMainLooper()); private final Spare.Diary diary; final Pointing pointing; final Place place; Scene scene; Note note;
+        private int width, height; private long last, asked = -SELDOM; private boolean awake, told, whole; private int drawn; private volatile double latitude = 20, longitude = 78;
         /** Stops the compass when the face is no longer being drawn, whatever the reason. */
         private final Runnable idle = new Runnable() { @Override public void run() { if (SystemClock.elapsedRealtimeNanos() - last > 1400000000L) rest(); else main.postDelayed(this, 1500); } }, enough = new Runnable() { @Override public void run() { place.stop(); } };
 
-        Painter(Context context, SurfaceHolder holder, CurrentUserStyleRepository style, WatchState state) throws GlesException {
-            super(holder, style, state, SLOW, COLOURS, PLAIN, THREE); this.context = context; this.state = state;
+        Painter(Context context, SurfaceHolder holder, CurrentUserStyleRepository style, WatchState state, Spare.Diary diary) throws GlesException {
+            super(holder, style, state, SLOW, Spare.COLOURS, PLAIN, Spare.THREE); this.diary = diary; this.context = context; this.state = state;
             pointing = new Pointing((SensorManager) context.getSystemService(Context.SENSOR_SERVICE)); place = new Place(context, this);
         }
 
-        @Override protected Object createSharedAssets(Continuation<? super Works> next) { return new Works(context); }
+        /** The library would make the drawing context as version 2 of OpenGL ES, beside a loading context of version 3. Mali chips, which this watch has, refuse to share between the two, and the glass stays black. So the drawing context is made here, as version 3, before the library comes to it. */
+        @Override protected Object createSharedAssets(Continuation<? super Works> next) {
+            step("graphics"); Renderer.Companion.SharedAssetsHolder h = getSharedAssetsHolder$watchface_release();
+            if (!h.eglUiThreadContextInitialized()) { EGLContext c = EGL14.eglCreateContext(getEglDisplay(), getEglConfig(), getEglBackgroundThreadContext(), Spare.THREE, 0); if (!Spare.none(c)) h.setEglUiThreadContext(c); }
+            step("the first picture"); return new Works(context, getEglDisplay(), getEglConfig(), getEglBackgroundThreadContext());
+        }
+
+        private void step(String s) { if (diary != null) diary.at(s); }
 
         @Override public Object onUiThreadGlSurfaceCreated(int w, int h, Continuation<? super Unit> next) { width = w; height = h; if (scene != null) scene.size(w, h); return Unit.INSTANCE; }
 
         @Override public void render(ZonedDateTime when, Works works) {
-            if (scene == null) { scene = new Scene(works.scene, new Finder(works.scene.sky, new Buzz(context))); scene.attach(); scene.size(width > 0 ? width : getScreenBounds().width(), height > 0 ? height : getScreenBounds().height()); place.guess(works.scene.sky.places); }
-            long utc = when.toInstant().toEpochMilli(), local = utc + when.getOffset().getTotalSeconds() * 1000L; boolean dim = getRenderParameters().getDrawMode() == DrawMode.AMBIENT;
-            if (state.isHeadless() || Math.abs(utc - System.currentTimeMillis()) > 5000) scene.still(utc, local, latitude, longitude, dim);
-            else if (dim) { rest(); scene.ambient(utc, local, latitude, longitude); }
-            else live(utc, local);
+            boolean dim = getRenderParameters().getDrawMode() == DrawMode.AMBIENT;
+            if (works.why == null) try { picture(when, works, dim); } catch (RuntimeException | OutOfMemoryError e) { works.why = Spare.reason(e); }
+            if (works.why != null) { rest(); if (note == null) note = new Note(); note.draw(width(), height(), when, dim, DateFormat.is24HourFormat(context), works.why); setInteractiveDrawModeUpdateDelayMillis(1000); if (diary != null) diary.good(); }
             GLES30.glColorMask(false, false, false, true); GLES30.glClearColor(0, 0, 0, 1); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); GLES30.glColorMask(true, true, true, true);
+        }
+
+        private int width() { return width > 0 ? width : getScreenBounds().width(); }
+
+        private int height() { return height > 0 ? height : getScreenBounds().height(); }
+
+        private void picture(ZonedDateTime when, Works works, boolean dim) {
+            if (scene == null) { scene = new Scene(works.scene, new Finder(works.scene.sky, new Buzz(context))); scene.attach(); scene.size(width(), height()); place.guess(works.scene.sky.places); step("loading the galaxy"); }
+            if (!whole) { if (state.isHeadless()) works.await(8000); if (works.ready() && works.why == null) { whole = true; scene.open(works.scene); step("the moving picture"); } if (works.why != null) return; }
+            long utc = when.toInstant().toEpochMilli(), local = utc + when.getOffset().getTotalSeconds() * 1000L;
+            if (!whole) { scene.ambient(utc, local, latitude, longitude); setInteractiveDrawModeUpdateDelayMillis(WAITING); }      // the still dial tells the time until the galaxy is ready
+            else if (state.isHeadless() || Math.abs(utc - System.currentTimeMillis()) > 5000) scene.still(utc, local, latitude, longitude, dim);
+            else if (dim) { rest(); scene.ambient(utc, local, latitude, longitude); }
+            else { live(utc, local); if (++drawn == 40 && diary != null) diary.good(); }
         }
 
         @Override public void renderHighlightLayer(ZonedDateTime when, Works works) { GLES30.glClearColor(0, 0, 0, 0); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); }
@@ -86,13 +136,26 @@ public final class LiveFace extends WatchFaceService {
         private void rest() { if (!awake) return; awake = false; pointing.stop(); place.stop(); main.removeCallbacks(idle); main.removeCallbacks(enough); }
 
         @Override public void onTapEvent(int type, TapEvent tap, ComplicationSlot slot) {
-            if (type != TapType.UP || scene == null) return;
+            if (type != TapType.UP || !whole) return;
             if (!place.allowed() && !place.offered()) { place.offer(); try { context.startActivity(new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (RuntimeException e) { /* the sky opens here instead */ } }
             if (!scene.stage.tap()) scene.finder.next(1); invalidate();
         }
 
         @Override public void moved(double lat, double lon, double altitude, boolean measured) { latitude = lat; longitude = lon; pointing.place(lat, lon, altitude, System.currentTimeMillis()); }
 
-        @Override public void onDestroy() { rest(); super.onDestroy(); }
+        @Override public void onDestroy() { rest(); if (diary != null) diary.closed(); super.onDestroy(); }
+    }
+
+    /** The spare clock, put on the glass as one picture, for when the galaxy fails after the drawing has begun. */
+    static final class Note {
+        private final Gfx.Program p = Gfx.program("attribute vec2 aAt; varying vec2 vAt; void main(){ vAt=vec2(aAt.x*.5+.5,.5-aAt.y*.5); gl_Position=vec4(aAt,0.,1.); }", "precision mediump float; varying vec2 vAt; uniform sampler2D uMap; void main(){ gl_FragColor=texture2D(uMap,vAt); }");
+        private final int[] map = new int[1], points = new int[1]; private Bitmap b; private long shown = -1;
+
+        void draw(int w, int h, ZonedDateTime t, boolean dim, boolean h24, String why) {
+            if (b == null) { b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); GLES30.glGenTextures(1, map, 0); ByteBuffer d = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()); for (float v : new float[]{-1, -1, 1, -1, -1, 1, 1, 1}) d.putFloat(v); points[0] = Gfx.buffer(d); }
+            long k = (t.toEpochSecond() / 60) * 2 + (dim ? 1 : 0); GLES30.glActiveTexture(GLES30.GL_TEXTURE0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, map[0]);
+            if (k != shown) { shown = k; Spare.paint(new Canvas(b), w, h, t, dim, h24, why); GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR); GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE); GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE); GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, b, 0); }
+            GLES30.glViewport(0, 0, w, h); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindVertexArray(0); int at = GLES30.glGetAttribLocation(p.id, "aAt"); p.use().map("uMap", 0); GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, points[0]); GLES30.glEnableVertexAttribArray(at); GLES30.glVertexAttribPointer(at, 2, GLES30.GL_FLOAT, false, 8, 0); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4); GLES30.glDisableVertexAttribArray(at);
+        }
     }
 }

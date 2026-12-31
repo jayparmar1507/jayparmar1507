@@ -1,0 +1,6 @@
+package com.akashganga.sky;
+import java.awt.image.*;import java.io.*;import java.nio.*;import javax.imageio.ImageIO;import org.lwjgl.opengles.GLES30;import org.lwjgl.system.MemoryUtil;
+/** The app's pictures read by plain Java, because the harness has no Android pictures. */
+final class Album implements Catalog.Files, Gfx.Pictures{ static final String A=System.getProperty("assets")+"/"; static volatile String fail="";
+ Album(android.content.res.AssetManager a){} void unpack(){} public InputStream open(String n)throws IOException{ if(n.equals(fail)) throw new IOException("made to fail: "+n); return new FileInputStream(A+n); } public boolean ready(String f){ return true; }
+ public void upload(String f)throws IOException{ if(f.equals(fail)) throw new IOException("made to fail: "+f); BufferedImage i=ImageIO.read(new File(A+f)); int w=i.getWidth(),h=i.getHeight(); ByteBuffer b=MemoryUtil.memAlloc(w*h*4); Raster r=i.getRaster(); int c=r.getNumBands(); int[] p=r.getPixels(0,0,w,h,(int[])null); for(int k=0;k<w*h;k++){ int al=c==4?p[k*c+3]:255; for(int q=0;q<3;q++){ int z=p[k*c+(c>2?q:0)]; b.put((byte)(f.startsWith("dial")?(z*al+127)/255:z)); } b.put((byte)al); } b.flip(); GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D,0,GLES30.GL_RGBA,w,h,0,GLES30.GL_RGBA,GLES30.GL_UNSIGNED_BYTE,b); MemoryUtil.memFree(b); } }

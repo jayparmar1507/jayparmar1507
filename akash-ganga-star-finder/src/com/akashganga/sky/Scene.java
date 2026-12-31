@@ -26,14 +26,20 @@ final class Scene {
     Scene(Catalog sky, Finder finder, Gfx gfx, Catalog.Files files) throws IOException { this.sky = sky; this.finder = finder; this.gfx = gfx; dial = new Dial(gfx, files); }
 
     /** A second picture that uses what the first one has loaded. */
-    Scene(Scene loaded, Finder finder) { sky = loaded.sky; gfx = loaded.gfx; dial = loaded.dial; starData = loaded.starData; lineData = loaded.lineData; this.finder = finder; }
+    Scene(Scene loaded, Finder finder) { sky = loaded.sky; gfx = loaded.gfx; dial = loaded.dial; this.finder = finder; }
 
-    void begin() { load(); attach(); }
+    void begin() { first(); attach(); rest(); open(this); }
 
-    /** Everything that can be made on a second thread. */
-    void load() { gfx.load(); starData = Gfx.buffer(sky.stars); lineData = Gfx.buffer(sky.lines); glFinish(); }
+    /** Enough for the always-on picture of the dial, which is also the first thing seen. */
+    void first() { gfx.first(); glFinish(); }
 
-    void attach() { letters = gfx.attach(); warming = true; frames = 0; stars = Gfx.array(starData, 28, 3, 0, 1, 12, 3, 16); lines = Gfx.array(lineData, 40, 3, 0, 3, 12, 4, 24); int[] a = new int[1]; glGenVertexArrays(1, a, 0); blank = a[0]; }
+    /** Everything else that can be made on a second thread. */
+    void rest() { gfx.rest(); starData = Gfx.buffer(sky.stars); lineData = Gfx.buffer(sky.lines); glFinish(); }
+
+    /** The part that belongs to the thread that draws: for the first picture, and then for all others. */
+    void attach() { glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); int[] a = new int[1]; glGenVertexArrays(1, a, 0); blank = a[0]; }
+
+    void open(Scene loaded) { starData = loaded.starData; lineData = loaded.lineData; letters = gfx.attach(); warming = true; frames = 0; stars = Gfx.array(starData, 28, 3, 0, 1, 12, 3, 16); lines = Gfx.array(lineData, 40, 3, 0, 3, 12, 4, 24); }
 
     /** The screen lights up with the watch on it. */
     void wake() { stage.wake(finder); woke = 0; pace = .016; slow = 0; if (!fine && spared++ < 3) fine = true; toldShow = ledShow = whereShow = helpShow = helpLeft = tags = hintShow = 0; told = led = null; }

@@ -20,9 +20,9 @@ final class Album implements Catalog.Files, Gfx.Pictures {
 
     @Override public InputStream open(String name) throws IOException { return assets.open(name); }
 
-    /** The dial first, because it is wanted first. */
+    /** In the order they are wanted. */
     void unpack() {
-        Thread t = new Thread("pictures") { @Override public void run() { for (String[] set : new String[][]{Dial.SHEETS, Gfx.FIRST, Gfx.ALL}) for (String f : set) unpack(f); } }; t.start();
+        Thread t = new Thread("pictures") { @Override public void run() { for (String[] set : new String[][]{Gfx.OPENING, Dial.SHEETS, Gfx.FIRST, Gfx.ALL}) for (String f : set) unpack(f); } }; t.start();
     }
 
     private void unpack(String f) {
