@@ -1,0 +1,21 @@
+package com.para.silver;
+import static org.junit.Assert.*;import java.util.Random;import org.junit.Test;
+/** The arithmetic of the tilt and of the pace, without a watch. */
+public class TiltTest{
+ private static final double DT=.02;
+ /** the watch held so that its right side and its top are down by that many degrees */
+ static void hold(Tilt t,double right,double top,double seconds){ double x=-Math.sin(Math.toRadians(right)),y=-Math.sin(Math.toRadians(top)),z=Math.sqrt(1-x*x-y*y); for(int i=0;i<Math.round(seconds/DT);i++) t.feel(9.81*x,9.81*y,9.81*z,DT); }
+ static Tilt woken(){ Tilt t=new Tilt(null); t.start(null); return t; }
+ @Test public void nothingHeard(){ Tilt t=woken(); assertEquals(0,t.right(),0); assertEquals(0,t.top(),0); }
+ @Test public void stillWrist(){ for(double[] a:new double[][]{{0,0},{12,-35},{-30,-50},{0,-88}}){ Tilt t=woken(); for(int i=0;i<200;i++){ hold(t,a[0],a[1],DT); assertEquals(0,t.right(),1e-6); assertEquals(0,t.top(),1e-6); } } }
+ @Test public void quickTiltRight(){ Tilt t=woken(); hold(t,5,-40,1); for(int i=1;i<=8;i++) hold(t,5+i*2,-40,DT); assertTrue(""+t.right(),t.right()>12&&t.right()<16); assertEquals(0,t.top(),.01); t=woken(); hold(t,5,-40,1); for(int i=1;i<=8;i++) hold(t,5-i*2,-40,DT); assertTrue("left",t.right()<-12); t=woken(); hold(t,5,-40,1); for(int i=1;i<=8;i++) hold(t,5,-40+i*2,DT); assertTrue("top down",t.top()>12); assertEquals(0,t.right(),.01); }
+ @Test public void slowDriftIsForgotten(){ Tilt t=woken(); double most=0; for(int i=0;i<1500;i++){ hold(t,30.*i/1500,-40,DT); most=Math.max(most,Math.abs(t.right())); } assertTrue("one degree a second is hardly felt: "+most,most<2.6); hold(t,30,-40,15); assertEquals("and then forgotten",0,t.right(),.05); }
+ @Test public void tiltIsForgottenInSeconds(){ Tilt t=woken(); hold(t,0,-40,1); hold(t,15,-40,DT); double first=t.right(); hold(t,15,-40,2.5); assertEquals("a third is left after two and a half seconds",.37,t.right()/first,.06); }
+ @Test public void raisingTheWristIsNoTilt(){ Tilt t=woken(); for(int i=0;i<15;i++) hold(t,20-20*i/15.,-65+25*i/15.,DT); hold(t,0,-40,.25); double left=Math.hypot(t.right(),t.top()); Tilt u=woken(); hold(u,20,-65,.5); for(int i=0;i<15;i++) hold(u,20-20*i/15.,-65+25*i/15.,DT); hold(u,0,-40,.25); double later=Math.hypot(u.right(),u.top()); System.out.println("left over after raising: "+left+" degrees, the same movement later: "+later); assertTrue(""+left,left<8); assertTrue(""+later,later>20); }
+ @Test public void neverTooMuch(){ Tilt t=woken(); hold(t,-60,0,1); hold(t,60,0,DT); assertTrue(""+t.right(),t.right()>21&&t.right()<=22); }
+ @Test public void upsideDown(){ Tilt t=woken(); hold(t,0,-40,1); hold(t,10,-34,DT); double r=t.right(),u=t.top(); assertTrue(r>8&&u>5); t.screen(2); assertEquals(-r,t.right(),0); assertEquals(-u,t.top(),0); t.screen(1); assertEquals(u,t.right(),0); assertEquals(-r,t.top(),0); t.screen(3); assertEquals(-u,t.right(),0); assertEquals(r,t.top(),0); t.screen(0); assertEquals(r,t.right(),0); }
+ @Test public void oddReadings(){ Tilt t=woken(); hold(t,0,-40,1); t.feel(0,0,0,DT); t.feel(0,0,.1,DT); t.feel(Double.NaN,0,9.81,DT); assertEquals(0,t.right(),1e-6); hold(t,10,-40,DT); assertTrue(t.right()>8); t.feel(-9.81,0,0,0); assertFalse(Double.isNaN(t.right())); t.feel(-30,1e-9,0,5); assertFalse(Double.isNaN(t.right())); assertTrue(t.right()<=22); t.stop(); assertEquals(0,t.right(),0); }
+ @Test public void trembling(){ Random d=new Random(3); Tilt t=woken(); hold(t,0,-40,1); double s=0; for(int i=0;i<1000;i++){ hold(t,.3*d.nextGaussian(),-40+.3*d.nextGaussian(),DT); s=Math.max(s,Math.hypot(t.right(),t.top())); } assertTrue(""+s,s<1.6); }
+ @Test public void pace(){ LiveFace.Pace p=new LiveFace.Pace(); p.wake(); assertEquals(16,p.next(0,true)); for(int i=0;i<200;i++) assertEquals(16,p.next(i%6==0?.0333:.0167,true)); assertEquals(33,p.next(.0167,false)); assertEquals(16,p.next(.0333,true));
+  p.wake(); p.next(0,true); int n=0; while(p.next(.0333,true)==16) n++; System.out.println("too slow is noticed after "+(n+1)+" pictures"); assertTrue(n<60); for(int i=0;i<100;i++) assertEquals("for the rest of the session",33,p.next(.0333,true)); p.wake(); assertEquals("another chance",16,p.next(0,true)); for(int k=0;k<2;k++){ for(int i=0;i<100;i++) p.next(i%2==0?.0333:.0167,true); p.wake(); } assertEquals("not again and again",33,p.next(0,true)); }
+}

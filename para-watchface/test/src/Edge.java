@@ -1,0 +1,2 @@
+package com.para.silver;
+public class Edge{ public static void main(String[] a)throws Exception{ Rig r=new Rig(450); r.scene.patient=true; r.scene.wake(); java.util.List<java.awt.image.BufferedImage> l=new java.util.ArrayList<>(); r.run(.8,30); l.add(r.shot().getSubimage(75,75,300,300)); r.run(4.2,30); l.add(r.shot().getSubimage(75,75,300,300)); for(int i=0;i<30;i++){ r.right=12*Math.min(1,i/8.); r.top=8*Math.min(1,i/8.); r.step(1/30.); } l.add(r.shot().getSubimage(75,75,300,300)); Rig.sheet(l,3,a[0]); } }

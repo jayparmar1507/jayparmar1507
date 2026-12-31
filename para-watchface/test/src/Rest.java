@@ -1,0 +1,6 @@
+package com.para.silver;
+import java.nio.*;import java.nio.file.*;
+/** Does the liquid come to rest, keep its volume and fall asleep? Rest stiff stiffer smooth */
+public class Rest{ public static void main(String[] a)throws Exception{ if(a.length>3) {Liquid.CALM=Double.parseDouble(a[3]); Liquid.ROUND=Double.parseDouble(a[4]);} if(a.length>5) Liquid.LEAST=Double.parseDouble(a[5]); if(a.length>2){ Liquid.STIFF=Double.parseDouble(a[0]); Liquid.STIFFER=Double.parseDouble(a[1]); Liquid.SMOOTH=Double.parseDouble(a[2]); } Liquid l=new Liquid(ByteBuffer.wrap(Files.readAllBytes(Paths.get(System.getenv("APP"),"assets","drops.bin")))); StringBuilder s=new StringBuilder(); double slept=-1;
+ for(int i=1;i<=150*14;i++){ double t=i/150.,w=Liquid.ease(5,5.2,t)*(1-Liquid.ease(7,7.3,t)); l.advance(14*w,-11*w); if(slept<0&&t>8&&l.asleep()) slept=t; if(i%150==0){ double v=0,r=0,m=0; int c=0,d=0; boolean[] u=new boolean[60]; for(int k=0;k<l.n;k++){ double q=Math.hypot(l.vx[k],l.vy[k]); v+=q/l.n; m=Math.max(m,q); if(l.clan[k]==0){ r+=l.x[k]*l.x[k]+l.y[k]*l.y[k]; c++; } if(!u[l.clan[k]]){ u[l.clan[k]]=true; d++; } } s.append(String.format("%.0f:%.0f/%.0f r%.0f d%d%s  ",t,v,m,Math.sqrt(2*r/Math.max(c,1)),d,l.asleep()?"z":l.apart?"!":"")); } }
+ System.out.println(String.join(" ",a)+" | "+s+" slept "+slept); } }
