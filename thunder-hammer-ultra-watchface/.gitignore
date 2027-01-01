@@ -1,0 +1,4 @@
+__pycache__/
+*.apk
+*.jks
+tools/render/out/

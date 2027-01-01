@@ -1,0 +1,5 @@
+package com.thunder.hammer;
+import java.io.*;import java.util.*;import java.awt.image.BufferedImage;
+/** Smooth [out-folder]: the whole film as the watch would show it, 60 pictures a second: does a picture ever jump back, stay too long or come too late, and does it meet the resting face without a step? With a folder it also keeps every picture. */
+public class Smooth{ public static void main(String[] a)throws Exception{ Rig r=new Rig(450); r.scene.wake(); r.scene.ready(8); r.run(2,30); BufferedImage o=r.shot(); r.scene.touch(200,200); int n=0; double t=0,big=0,bigAt=0; StringBuilder s=new StringBuilder(); File d=a.length>0?new File(a[0]):null; if(d!=null) d.mkdirs(); long t0=System.nanoTime(); int behind=0;
+ while(t<13){ Thread.sleep(3); r.step(1/60.); t+=1/60.; BufferedImage p=r.shot(); double q=Wear.apart(o,p); if((t<1||t>10.3)&&q>big){ big=q; bigAt=t; } o=p; if(d!=null&&n%2==0) Rig.save(p,String.format("%s/%04d.png",d,n/2)); n++; } System.out.printf("%d pictures, %.1f ms each here; outside of the storm the largest step is %.1f of 255, %.2f s after the touch; film: %s%n",n,(System.nanoTime()-t0)/1e6/n,big,bigAt,r.scene.trouble()); } }

@@ -1,0 +1,4 @@
+-keep class androidx.wear.watchface.control.data.** { *; }
+-keep class androidx.wear.watchface.data.** { *; }
+-keep class androidx.wear.watchface.style.data.** { *; }
+-keep class androidx.wear.watchface.control.** { public *; }
