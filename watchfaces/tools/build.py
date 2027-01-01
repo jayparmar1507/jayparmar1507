@@ -75,14 +75,19 @@ slit = 1 - np.asarray(Image.open(work + '/holes.png').getchannel('A'), float) / 
 def slitted(im, box=(0, 0, 450, 450)): return Image.fromarray(np.dstack([np.asarray(im), (slit[box[1]:box[3], box[0]:box[2]] * 255).astype('uint8')]), 'RGBA')
 slitted(small(f'{rec}/sprites/bg_k.png')).save(draw('back.webp'), quality=88, method=6)
 box, K = tuple(cfg['tapArea']), cfg['tapScale']; TW, TH = box[2] - box[0], box[3] - box[1]
-for n, idx in cfg['taps'].items():
-    fr = [slitted(small(f'{rec}/{n}/{i:04d}_f.jpg', box), box).resize((round(TW * K), round(TH * K)), Image.LANCZOS) for i in idx]
+soft = [np.clip((np.minimum(np.arange(n) + 1 if b else n, n - np.arange(n) if b + n < 450 else n)) / 14, 0, 1) for b, n in ((box[0], TW), (box[1], TH))]      # clips melt into the picture at their edges
+def clip(n_idx):
+    n, idx = n_idx
+    def one(i): im = slitted(small(f'{rec}/{n}/{i:04d}_f.jpg', box), box); a = np.asarray(im).copy(); a[..., 3] = a[..., 3] * soft[0] * soft[1][:, None]; return Image.fromarray(a)
+    fr = [one(i).resize((round(TW * K), round(TH * K)), Image.LANCZOS) for i in idx]
     fr[0].save(draw(f'clip_{n}.webp'), 'WEBP', save_all=True, append_images=fr[1:], duration=95, loop=1, quality=82, method=6)
+with ThreadPoolExecutor(3) as ex: list(ex.map(clip, cfg['taps'].items()))
 
 # ---- watchface.xml
 FULL = 'x="0" y="0" width="450" height="450"'
 LOOP, SEC = cfg['loop'], '[SECOND]'
-when = lambda ph: f'({SEC} == 0)' if ph == 'minute' else f'(({SEC} % {LOOP}) == {ph})'
+# a moment: second of the loop, "minute" (second 0), or "m1" "m2" ... for the seconds after it
+when = lambda ph: f'({SEC} == {0 if ph == "minute" else ph[1:]})' if ph[0] == 'm' else f'(({SEC} % {LOOP}) == {ph})'
 calm = lambda e, still: f'[BATTERY_PERCENT] > 15 ? ({e}) : {still}'            # nothing moves on a nearly empty battery
 def move(target, e, still, dur=.3, how='EASE_OUT'):
     return f'<Transform target="{target}" value={q(calm(e, still))}>' + (f'<Animation duration="{dur}" fps="15" interpolation="{how}"/>' if dur else '') + '</Transform>'
@@ -94,7 +99,7 @@ def part(n, extra, alpha=255, piv=None):
     x, y, w, h = sprite(n); pv = f' pivotX="{(piv[0]-x)/w:.4f}" pivotY="{(piv[1]-y)/h:.4f}"' if piv else ''
     return f'<PartImage name="{n}" x="{x}" y="{y}" width="{w}" height="{h}"{pv} alpha="{alpha}">{extra}<Image resource="{n}"/></PartImage>'
 def actor(a):
-    out, rest = [], a['rest']; x, y, *_ = sprite(rest); ph = [k for k in a['poses']]; mv = a['moves']
+    out, rest = [], a['rest']; x, y, *_ = sprite(rest); ph = [*a['poses'], *a.get('hide', [])]; mv = a['moves']
     sway = move('angle', f'(({SEC} % 4) < 2) ? {-a["sway"]} : {a["sway"]}', 0, .6, 'EASE_IN_OUT') if a.get('sway') else ''
     ex = ''.join(move(t, pick([(when(k), o + v[i]) for k, v in mv.items() if v[i]], o), o) for i, (t, o) in enumerate((('x', x), ('y', y))) if any(v[i] for v in mv.values()))
     ex += sway + (move('alpha', f'({" || ".join(map(when, ph))}) ? 0 : 255', 255, 0) if ph else '')
@@ -107,6 +112,10 @@ def actor(a):
         out.append(part(n, ex + sway + move('alpha', f'{c} ? 255 : 0', 0, 0), 0, a.get('pivot')))
     return ''.join(out)
 def effect(n, e):
+    """at: a moment. if: any condition, shown steadily (with hide: moments when it is off). spin: turns once a minute with the seconds"""
+    if e.get('spin'): return part(n, f'<Transform target="angle" value="{SEC} * 6"/>', 255, (C, C))
+    if e.get('if'):
+        off = ' || '.join(map(when, e.get('hide', []))); return part(n, f'<Transform target="alpha" value={q(f"({e["if"]})" + (f" ? ([BATTERY_PERCENT] > 15 ? (({off}) ? 0 : 255) : 255) : 0" if off else " ? 255 : 0"))}/>', 0)
     c = when(e['at']); X, Y, *_ = sprite(n); f = e.get('from', [0, 0])
     ex = ''.join(move(g, f'{c} ? {o} : {o + f[i]}', o) for i, (g, o) in enumerate((('x', X), ('y', Y))) if f[i])
     if e.get('digit'): ex += f'<Transform target="x" value={q(f"[HOUR_1_12] < 10 ? {X - DW // 2} : {X}")}/>'

@@ -1,0 +1,126 @@
+{
+ "package": "com.watchfaces.thor",
+ "label": "Thor",
+ "versionCode": 1,
+ "versionName": "1.0",
+ "seconds": {
+  "radius": 213,
+  "first": 0,
+  "step": 6,
+  "width": 3.4,
+  "height": 11,
+  "major": 5,
+  "on": "#58b4ff",
+  "off": "#1b2940"
+ },
+ "bars": [],
+ "icons": [
+  ["bolt", -146, -86, "#7cc4ff", 0.95],
+  ["heart", 146, -86, "#7cc4ff", 0.95],
+  ["step", 158, -8, "#7cc4ff", 0.95]
+ ],
+ "labels": [
+  ["battery", -146, -35, 15, "#ffffff"],
+  ["bpm", 146, -35, 15, "#ffffff"],
+  ["steps", 158, 43, 15, "#ffffff"]
+ ],
+ "values": [
+  ["battery", -146, -52, 25, "#ffffff"],
+  ["heart", 146, -52, 25, "#ffffff"],
+  ["steps", 158, 26, 25, "#ffffff"],
+  ["weekday", -154, 2, 17, "#7cc4ff"],
+  ["daymonth", -154, 24, 25, "#ffffff"]
+ ],
+ "loop": 12,
+ "actors": {
+  "cape": {
+   "rest": "cape",
+   "sway": 1.5,
+   "pivot": [238, 70],
+   "moves": {},
+   "poses": {},
+   "hide": ["minute", "m1", "m2"]
+  },
+  "body": {
+   "rest": "body",
+   "moves": {},
+   "poses": {},
+   "hide": ["minute", "m1", "m2"]
+  },
+  "hammer": {
+   "rest": "hammer",
+   "sway": 2.2,
+   "pivot": [166, 256],
+   "moves": {},
+   "poses": {},
+   "hide": ["minute", "m1", "m2"]
+  },
+  "hand": {
+   "rest": "hand",
+   "moves": {},
+   "poses": {
+    "minute": {
+     "sprite": "raise",
+     "from": [0, 16],
+     "to": [0, 0]
+    },
+    "m1": {
+     "sprite": "raise"
+    },
+    "m2": {
+     "sprite": "raise"
+    }
+   }
+  }
+ },
+ "effects": {
+  "fx_spark": {
+   "spin": true
+  },
+  "fx_d1": {
+   "if": "[BATTERY_PERCENT] > 0",
+   "hide": ["minute", "m1", "m2"]
+  },
+  "fx_d2": {
+   "if": "[BATTERY_PERCENT] > 25",
+   "hide": ["minute", "m1", "m2"]
+  },
+  "fx_d3": {
+   "if": "[BATTERY_PERCENT] > 50",
+   "hide": ["minute", "m1", "m2"]
+  },
+  "fx_d4": {
+   "if": "[BATTERY_PERCENT] > 75",
+   "hide": ["minute", "m1", "m2"]
+  },
+  "fx_farl": {
+   "at": "3"
+  },
+  "fx_eyes": {
+   "at": "6"
+  },
+  "fx_farr": {
+   "at": "9"
+  },
+  "fx_strike": {
+   "at": "minute"
+  },
+  "fx_axe1": {
+   "at": "m1"
+  },
+  "fx_axe2": {
+   "at": "m2"
+  },
+  "fx_num": {
+   "at": "minute",
+   "top": true
+  }
+ },
+ "tapArea": [14, 2, 398, 318],
+ "tapScale": 0.7,
+ "taps": {
+  "tap1": [3, 6, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 39],
+  "tap2": [1, 3, 5, 7, 10, 14, 19, 25, 32, 39, 46, 49, 51],
+  "tap3": [3, 6, 9, 13, 17, 21, 23, 25, 28, 31, 34, 38, 44]
+ }
+}
